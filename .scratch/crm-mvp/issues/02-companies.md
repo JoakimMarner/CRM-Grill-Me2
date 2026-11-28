@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Walking skeleton: sign in to a Workspace)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Company has name (required), website, industry (free text), phone, city, country, Creator, timestamps, `workspaceId`
 - [ ] Create, list, get, update and delete endpoints; invalid payload (e.g. missing name) → 400
@@ -18,3 +18,7 @@
 - [ ] e2e flow 1: sign in, see only your Workspace's Companies; sign in as a User of the other Workspace and see none of them
 - [ ] e2e flow 5 (delete half): an ordinary User is not offered delete on someone else's Company
 - [ ] e2e flow 7: create a Company, restart the API, the Company is still there
+
+## Comments
+
+Company delete block (409 when Contacts/Opportunities exist) deferred to ticket 03/04.
