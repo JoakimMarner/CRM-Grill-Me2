@@ -1,10 +1,31 @@
 import { mayDelete } from '@crm/domain/access'
 import { ApiError, type Schemas } from '@/api/client'
-import { useCompany, useDeleteCompany, useOpportunities, useStages, useUsers } from '@/api/queries'
+import { useCompany, useCompanyContacts, useDeleteCompany, useOpportunities, useStages, useUsers } from '@/api/queries'
 import { OverdueBadge } from '@/components/Overdue'
 import { Button } from '@/components/ui/button'
+import { contactName } from '@/lib/contact'
 import { formatAmount } from '@/lib/money'
 import { href, navigate } from '@/router'
+
+type Dependants = Omit<Schemas['CompanyHasDependantsEncoded'], '_tag'>
+
+/** Singular and plural label per kind of dependant; a new kind fails to typecheck until labelled here. */
+const DEPENDANT_LABELS: Record<keyof Dependants, readonly [string, string]> = {
+  contacts: ['Contact', 'Contacts'],
+  opportunities: ['Opportunity', 'Opportunities'],
+}
+
+/** "2 Contacts", "1 Contact and 3 …": only the kinds that are present. */
+const describeDependants = (dependants: Dependants) =>
+  (Object.keys(DEPENDANT_LABELS) as Array<keyof Dependants>)
+    .filter((key) => dependants[key] > 0)
+    .map((key) => `${dependants[key]} ${DEPENDANT_LABELS[key][dependants[key] === 1 ? 0 : 1]}`)
+    .join(' and ')
+
+const deleteErrorMessage = (companyName: string, error: Error) =>
+  error instanceof ApiError && error.status === 409
+    ? `${companyName} can't be deleted while it still has ${describeDependants(error.body as Dependants)}.`
+    : `Could not delete: ${error.message}`
 
 const FIELDS = [
   { key: 'website', label: 'Website' },
@@ -55,7 +76,7 @@ export function CompanyPage({ id, user, workspace }: Props) {
           )}
         </div>
       </div>
-      {remove.isError && <p className="text-destructive">Could not delete: {remove.error.message}</p>}
+      {remove.isError && <p className="text-destructive">{deleteErrorMessage(c.name, remove.error)}</p>}
       <dl className="grid max-w-xl grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
         {FIELDS.map(({ key, label }) => (
           <div key={key} className="contents">
@@ -65,7 +86,34 @@ export function CompanyPage({ id, user, workspace }: Props) {
         ))}
       </dl>
       {creator && <p className="text-sm text-muted-foreground">Created by {creator}</p>}
+      <CompanyContacts companyId={id} />
       <CompanyOpportunities companyId={id} currency={workspace.currency} />
+    </section>
+  )
+}
+
+function CompanyContacts({ companyId }: { companyId: string }) {
+  const contacts = useCompanyContacts(companyId)
+  return (
+    <section className="flex max-w-xl flex-col gap-2">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="font-heading text-lg font-semibold">Contacts</h2>
+        <Button variant="outline" size="sm" asChild>
+          <a href={href({ page: 'newContact', companyId })}>Add Contact</a>
+        </Button>
+      </div>
+      {contacts.isError && <p className="text-destructive">Could not load Contacts: {contacts.error.message}</p>}
+      {contacts.isSuccess && contacts.data.length === 0 && <p className="text-muted-foreground">No Contacts yet.</p>}
+      <ul className="flex flex-col gap-1 text-sm">
+        {contacts.data?.map((contact) => (
+          <li key={contact.id}>
+            <a className="font-medium hover:underline" href={href({ page: 'contact', id: contact.id })}>
+              {contactName(contact)}
+            </a>
+            {contact.jobTitle && <span className="text-muted-foreground"> · {contact.jobTitle}</span>}
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }

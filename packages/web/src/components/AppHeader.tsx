@@ -21,6 +21,9 @@ export function AppHeader({ user, workspace, onSignOut }: Props) {
             <a className="hover:underline" href={href({ page: 'companies' })}>
               Companies
             </a>
+            <a className="hover:underline" href={href({ page: 'contacts' })}>
+              Contacts
+            </a>
             <a className="hover:underline" href={href({ page: 'opportunities' })}>
               Opportunities
             </a>

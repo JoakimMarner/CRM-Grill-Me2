@@ -3,6 +3,9 @@ import {
   type Company,
   CompanyId,
   type CompanyInput,
+  type Contact,
+  ContactId,
+  type ContactInput,
   type Opportunity,
   OpportunityId,
   type OpportunityInput,
@@ -28,6 +31,22 @@ const company = (workspaceId: WorkspaceId, id: string, createdBy: UserId, fields
   id: CompanyId.make(id),
   workspaceId,
   ...fields,
+  createdBy,
+  createdAt: SEEDED_AT,
+  updatedAt: SEEDED_AT
+})
+
+const contact = (
+  workspaceId: WorkspaceId,
+  id: string,
+  createdBy: UserId,
+  companyId: string,
+  fields: Omit<ContactInput, "companyId">
+): Contact => ({
+  id: ContactId.make(id),
+  workspaceId,
+  ...fields,
+  companyId: CompanyId.make(companyId),
   createdBy,
   createdAt: SEEDED_AT,
   updatedAt: SEEDED_AT
@@ -192,6 +211,152 @@ export const seed: Dataset = {
       industry: "Marine",
       city: "Southampton",
       country: "United Kingdom"
+    })
+  ],
+  contacts: [
+    // Nordlicht GmbH
+    contact(nordlicht, "ct-nl-katrin-huber", lukas, "co-nl-alpenblick", {
+      firstName: "Katrin",
+      lastName: "Huber",
+      email: "k.huber@alpenblick.example",
+      phone: "+49 8821 4401",
+      jobTitle: "General Manager"
+    }),
+    contact(nordlicht, "ct-nl-florian-maier", lukas, "co-nl-alpenblick", {
+      firstName: "Florian",
+      lastName: "Maier",
+      email: "f.maier@alpenblick.example",
+      jobTitle: "IT Lead"
+    }),
+    contact(nordlicht, "ct-nl-jonas-krueger", anna, "co-nl-rheinwerk", {
+      firstName: "Jonas",
+      lastName: "Krüger",
+      email: "jonas.krueger@rheinwerk.example",
+      jobTitle: "Head of Procurement"
+    }),
+    contact(nordlicht, "ct-nl-sabine-wolf", anna, "co-nl-rheinwerk", {
+      firstName: "Sabine",
+      lastName: "Wolf",
+      email: "sabine.wolf@rheinwerk.example",
+      phone: "+49 203 5550 12",
+      jobTitle: "CFO"
+    }),
+    contact(nordlicht, "ct-nl-lena-gruber", mia, "co-nl-donau-logistik", {
+      firstName: "Lena",
+      lastName: "Gruber",
+      email: "lena.gruber@donau.example",
+      jobTitle: "Operations Director"
+    }),
+    contact(nordlicht, "ct-nl-marco-steiner", lukas, "co-nl-bergkristall", {
+      firstName: "Marco",
+      lastName: "Steiner",
+      email: "m.steiner@bergkristall.example",
+      jobTitle: "Head of Quality"
+    }),
+    contact(nordlicht, "ct-nl-petra-lange", mia, "co-nl-elbtal", {
+      firstName: "Petra",
+      lastName: "Lange",
+      jobTitle: "Energy Trading Manager"
+    }),
+    contact(nordlicht, "ct-nl-tobias-fischer", anna, "co-nl-hansa-medien", {
+      firstName: "Tobias",
+      lastName: "Fischer",
+      email: "t.fischer@hansa-medien.example",
+      jobTitle: "Managing Editor"
+    }),
+    contact(nordlicht, "ct-nl-julia-hofmann", lukas, "co-nl-isar-software", {
+      firstName: "Julia",
+      lastName: "Hofmann",
+      email: "julia@isar-software.example",
+      phone: "+49 89 2019 871",
+      jobTitle: "CTO"
+    }),
+    contact(nordlicht, "ct-nl-stefan-becker", lukas, "co-nl-isar-software", {
+      firstName: "Stefan",
+      lastName: "Becker",
+      email: "stefan@isar-software.example",
+      jobTitle: "VP Sales"
+    }),
+    contact(nordlicht, "ct-nl-weber", mia, "co-nl-moselgold", { lastName: "Weber", jobTitle: "Owner" }),
+    contact(nordlicht, "ct-nl-nina-schulz", anna, "co-nl-nordsee-bau", {
+      firstName: "Nina",
+      lastName: "Schulz",
+      email: "n.schulz@nordsee-bau.example",
+      jobTitle: "Project Manager"
+    }),
+
+    // Harbour & Pine Ltd
+    contact(harbour, "ct-hp-james-carter", grace, "co-hp-bristol-boatworks", {
+      firstName: "James",
+      lastName: "Carter",
+      email: "james@bristolboatworks.example",
+      phone: "+44 117 496 0124",
+      jobTitle: "Managing Director"
+    }),
+    contact(harbour, "ct-hp-sophie-turner", grace, "co-hp-bristol-boatworks", {
+      firstName: "Sophie",
+      lastName: "Turner",
+      email: "sophie@bristolboatworks.example",
+      jobTitle: "Finance Director"
+    }),
+    contact(harbour, "ct-hp-callum-fraser", oliver, "co-hp-caledonian", {
+      firstName: "Callum",
+      lastName: "Fraser",
+      email: "callum.fraser@caledonian.example",
+      jobTitle: "Head Distiller"
+    }),
+    contact(harbour, "ct-hp-emma-walsh", tom, "co-hp-dover-freight", {
+      firstName: "Emma",
+      lastName: "Walsh",
+      email: "emma.walsh@doverfreight.example",
+      phone: "+44 1304 960 457",
+      jobTitle: "Logistics Manager"
+    }),
+    contact(harbour, "ct-hp-daniel-price", tom, "co-hp-dover-freight", {
+      firstName: "Daniel",
+      lastName: "Price",
+      jobTitle: "Fleet Coordinator"
+    }),
+    contact(harbour, "ct-hp-aoife-byrne", grace, "co-hp-emerald-health", {
+      firstName: "Aoife",
+      lastName: "Byrne",
+      email: "aoife.byrne@emeraldhealth.example",
+      jobTitle: "Chief Medical Officer"
+    }),
+    contact(harbour, "ct-hp-george-hall", tom, "co-hp-fenland-farms", {
+      firstName: "George",
+      lastName: "Hall",
+      jobTitle: "Farm Manager"
+    }),
+    contact(harbour, "ct-hp-priya-shah", oliver, "co-hp-greenwich-analytics", {
+      firstName: "Priya",
+      lastName: "Shah",
+      email: "priya@greenwich-analytics.example",
+      jobTitle: "Head of Data"
+    }),
+    contact(harbour, "ct-hp-ben-morgan", oliver, "co-hp-greenwich-analytics", {
+      firstName: "Ben",
+      lastName: "Morgan",
+      email: "ben@greenwich-analytics.example",
+      jobTitle: "CEO"
+    }),
+    contact(harbour, "ct-hp-isla-mackenzie", grace, "co-hp-highland-outdoor", {
+      firstName: "Isla",
+      lastName: "Mackenzie",
+      jobTitle: "Store Manager"
+    }),
+    contact(harbour, "ct-hp-ryan-hughes", tom, "co-hp-mersey-energy", {
+      firstName: "Ryan",
+      lastName: "Hughes",
+      email: "ryan.hughes@merseyenergy.example",
+      phone: "+44 151 496 0789",
+      jobTitle: "Procurement Lead"
+    }),
+    contact(harbour, "ct-hp-olivia-reed", grace, "co-hp-solent-yachts", {
+      firstName: "Olivia",
+      lastName: "Reed",
+      email: "olivia@solentyachts.example",
+      jobTitle: "Sales Director"
     })
   ],
   stages: [...defaultPipeline(nordlicht), ...defaultPipeline(harbour)],

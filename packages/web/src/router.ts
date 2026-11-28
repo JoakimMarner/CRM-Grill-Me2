@@ -7,6 +7,11 @@ export type Route =
   | { page: 'newCompany' }
   | { page: 'company'; id: string }
   | { page: 'editCompany'; id: string }
+  | { page: 'contacts' }
+  /** `companyId` preselects the Contact's Company (when adding from a Company's page). */
+  | { page: 'newContact'; companyId?: string }
+  | { page: 'contact'; id: string }
+  | { page: 'editContact'; id: string }
   | { page: 'opportunities' }
   | { page: 'newOpportunity' }
   | { page: 'opportunity'; id: string }
@@ -22,6 +27,14 @@ export const href = (route: Route): string => {
       return `#/companies/${encodeURIComponent(route.id)}`
     case 'editCompany':
       return `#/companies/${encodeURIComponent(route.id)}/edit`
+    case 'contacts':
+      return '#/contacts'
+    case 'newContact':
+      return route.companyId ? `#/contacts/new/${encodeURIComponent(route.companyId)}` : '#/contacts/new'
+    case 'contact':
+      return `#/contacts/${encodeURIComponent(route.id)}`
+    case 'editContact':
+      return `#/contacts/${encodeURIComponent(route.id)}/edit`
     case 'opportunities':
       return '#/opportunities'
     case 'newOpportunity':
@@ -43,6 +56,10 @@ const parse = (hash: string): Route => {
   if (section === 'companies' && id === 'new') return { page: 'newCompany' }
   if (section === 'companies' && id && action === 'edit') return { page: 'editCompany', id }
   if (section === 'companies' && id) return { page: 'company', id }
+  if (section === 'contacts' && id === 'new') return action ? { page: 'newContact', companyId: action } : { page: 'newContact' }
+  if (section === 'contacts' && id && action === 'edit') return { page: 'editContact', id }
+  if (section === 'contacts' && id) return { page: 'contact', id }
+  if (section === 'contacts') return { page: 'contacts' }
   if (section === 'opportunities' && id === 'new') return { page: 'newOpportunity' }
   if (section === 'opportunities' && id && action === 'edit') return { page: 'editOpportunity', id }
   if (section === 'opportunities' && id) return { page: 'opportunity', id }

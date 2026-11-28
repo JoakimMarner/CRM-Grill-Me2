@@ -5,6 +5,9 @@ import {
   CompanyHasDependants,
   CompanyId,
   CompanyInput,
+  Contact,
+  ContactId,
+  ContactInput,
   Forbidden,
   NewOpportunity,
   NotFound,
@@ -78,6 +81,39 @@ export class CompaniesGroup extends HttpApiGroup.make("companies")
   .middleware(ActingUser)
 {}
 
+/**
+ * The Contacts of the acting User's Workspace; any other Workspace's id is a 404.
+ * A Contact's Company must be in the same Workspace, else 404 for that Company.
+ */
+export class ContactsGroup extends HttpApiGroup.make("contacts")
+  .add(
+    HttpApiEndpoint.get("list", "/contacts", { success: Schema.Array(Contact) }),
+    HttpApiEndpoint.get("listForCompany", "/companies/:id/contacts", {
+      params: { id: CompanyId },
+      success: Schema.Array(Contact),
+      error: NotFound
+    }),
+    HttpApiEndpoint.get("get", "/contacts/:id", { params: { id: ContactId }, success: Contact, error: NotFound }),
+    HttpApiEndpoint.post("create", "/contacts", {
+      payload: ContactInput,
+      success: Contact.pipe(HttpApiSchema.status(201)),
+      error: NotFound
+    }),
+    HttpApiEndpoint.put("update", "/contacts/:id", {
+      params: { id: ContactId },
+      payload: ContactInput,
+      success: Contact,
+      error: NotFound
+    }),
+    HttpApiEndpoint.delete("remove", "/contacts/:id", {
+      params: { id: ContactId },
+      success: HttpApiSchema.NoContent,
+      error: [NotFound, Forbidden]
+    })
+  )
+  .middleware(ActingUser)
+{}
+
 /** The acting User's Workspace's Pipeline. */
 export class StagesGroup extends HttpApiGroup.make("stages")
   .add(HttpApiEndpoint.get("list", "/stages", { success: Schema.Array(Stage) }))
@@ -120,6 +156,7 @@ export class Api extends HttpApi.make("crm")
   .add(PublicGroup)
   .add(SessionGroup)
   .add(CompaniesGroup)
+  .add(ContactsGroup)
   .add(StagesGroup)
   .add(OpportunitiesGroup)
   .prefix("/api")

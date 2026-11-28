@@ -92,12 +92,53 @@ export const Company = Schema.Struct({
 }).annotate({ identifier: "Company" })
 export type Company = typeof Company.Type
 
-/** A Company can't be deleted while anything still belongs to it; carries the counts. */
+/**
+ * The records that keep a Company from being deleted, counted.
+ * Each kind of dependant adds a field here .
+ */
+const companyDependantsFields = {
+  contacts: Schema.Int,
+  opportunities: Schema.Int
+}
+export const CompanyDependants = Schema.Struct(companyDependantsFields)
+export type CompanyDependants = typeof CompanyDependants.Type
+
+/** A Company can't be deleted while anything depends on it; carries the counts. */
 export class CompanyHasDependants extends Schema.TaggedError<CompanyHasDependants>()(
   "CompanyHasDependants",
-  { contacts: Schema.Int, opportunities: Schema.Int },
+  companyDependantsFields,
   { httpApiStatus: 409 }
 ) {}
+
+export const ContactId = Schema.String.pipe(Schema.brand("ContactId"))
+export type ContactId = typeof ContactId.Type
+
+/** The editable Contact fields, shared by the stored Contact and its payload. */
+const contactFields = {
+  firstName: Schema.optionalKey(Schema.String),
+  /** Required; must contain a non-space character. */
+  lastName: Schema.NonEmptyString.check(Schema.isPattern(/\S/)),
+  email: Schema.optionalKey(Schema.String),
+  phone: Schema.optionalKey(Schema.String),
+  jobTitle: Schema.optionalKey(Schema.String),
+  /** The one Company the Contact works at; must be in the same Workspace. */
+  companyId: CompanyId
+}
+
+/** Create payload, and the update payload (a full replacement: an omitted field is cleared). */
+export const ContactInput = Schema.Struct(contactFields).annotate({ identifier: "ContactInput" })
+export type ContactInput = typeof ContactInput.Type
+
+export const Contact = Schema.Struct({
+  id: ContactId,
+  workspaceId: WorkspaceId,
+  ...contactFields,
+  /** The Creator. */
+  createdBy: UserId,
+  createdAt: Schema.String,
+  updatedAt: Schema.String
+}).annotate({ identifier: "Contact" })
+export type Contact = typeof Contact.Type
 
 // ---- Pipeline ----
 

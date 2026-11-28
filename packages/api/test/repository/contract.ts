@@ -1,7 +1,7 @@
 // The Repository contract: one suite every implementation must pass
 // (in-memory, JSON file, and later Supabase). Each test gets a fresh
 // Repository built from the seed by `makeLayer`.
-import { CompanyId, OpportunityId, UserId, WorkspaceId } from "@crm/domain"
+import { CompanyId, ContactId, OpportunityId, UserId, WorkspaceId } from "@crm/domain"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect, Layer, Option, type Scope } from "effect"
 import { Repository } from "../../src/repository/Repository.ts"
@@ -120,6 +120,77 @@ export const repositoryContract = (
         })
       ))
 
+    it.effect("inserts, gets, updates and deletes a Contact", () =>
+      withRepository((repo) =>
+        Effect.gen(function*() {
+          const id = ContactId.make("ct-test")
+          const contact = {
+            id,
+            workspaceId: harbour,
+            firstName: "Ada",
+            lastName: "Lovelace",
+            companyId: CompanyId.make("co-hp-bristol-boatworks"),
+            createdBy: UserId.make("u-tom"),
+            createdAt: "2026-02-01T00:00:00.000Z",
+            updatedAt: "2026-02-01T00:00:00.000Z"
+          }
+          yield* repo.insertContact(contact)
+          assert.deepStrictEqual(Option.getOrThrow(yield* repo.getContact(harbour, id)), contact)
+          assert.include((yield* repo.listContacts(harbour)).map((c) => c.id), id)
+
+          const fields = { lastName: "King", companyId: CompanyId.make("co-hp-dover-freight") }
+          const updated = yield* repo.updateContact(harbour, id, fields, "2026-02-02T00:00:00.000Z")
+          const expected = {
+            id,
+            workspaceId: harbour,
+            ...fields,
+            createdBy: UserId.make("u-tom"),
+            createdAt: "2026-02-01T00:00:00.000Z",
+            updatedAt: "2026-02-02T00:00:00.000Z"
+          }
+          assert.deepStrictEqual(Option.getOrThrow(updated), expected)
+          assert.deepStrictEqual(Option.getOrThrow(yield* repo.getContact(harbour, id)), expected)
+
+          assert.isTrue(yield* repo.deleteContact(harbour, id))
+          assert.isTrue(Option.isNone(yield* repo.getContact(harbour, id)))
+          assert.isFalse(yield* repo.deleteContact(harbour, id))
+        })
+      ))
+
+    it.effect("never lists, reads, updates or deletes a Contact through another Workspace", () =>
+      withRepository((repo) =>
+        Effect.gen(function*() {
+          for (const c of yield* repo.listContacts(harbour)) assert.strictEqual(c.workspaceId, harbour)
+          const [contact] = yield* repo.listContacts(nordlicht)
+          const fields = { lastName: "X", companyId: CompanyId.make("co-hp-dover-freight") }
+          assert.isTrue(Option.isNone(yield* repo.getContact(harbour, contact!.id)))
+          assert.isTrue(Option.isNone(yield* repo.updateContact(harbour, contact!.id, fields, "2026-02-02")))
+          assert.isFalse(yield* repo.deleteContact(harbour, contact!.id))
+          assert.deepStrictEqual(Option.getOrThrow(yield* repo.getContact(nordlicht, contact!.id)), contact)
+        })
+      ))
+
+    it.effect("counts a Company's Contacts as its dependants, within its own Workspace only", () =>
+      withRepository((repo) =>
+        Effect.gen(function*() {
+          const companyId = CompanyId.make("co-test")
+          assert.strictEqual((yield* repo.countCompanyDependants(harbour, companyId)).contacts, 0)
+          for (const [i, workspaceId] of [harbour, harbour, nordlicht].entries()) {
+            yield* repo.insertContact({
+              id: ContactId.make(`ct-test-${i}`),
+              workspaceId,
+              lastName: `Test ${i}`,
+              companyId,
+              createdBy: UserId.make("u-tom"),
+              createdAt: "2026-02-01T00:00:00.000Z",
+              updatedAt: "2026-02-01T00:00:00.000Z"
+            })
+          }
+          assert.strictEqual((yield* repo.countCompanyDependants(harbour, companyId)).contacts, 2)
+          assert.strictEqual((yield* repo.countCompanyDependants(nordlicht, companyId)).contacts, 1)
+        })
+      ))
+
     it.effect("lists only the given Workspace's Stages, ordered by position", () =>
       withRepository((repo) =>
         Effect.gen(function*() {
@@ -174,6 +245,32 @@ export const repositoryContract = (
           assert.isTrue(yield* repo.deleteOpportunity(harbour, id))
           assert.isTrue(Option.isNone(yield* repo.getOpportunity(harbour, id)))
           assert.isFalse(yield* repo.deleteOpportunity(harbour, id))
+        })
+      ))
+
+    it.effect("counts a Company's Opportunities as its dependants, within its own Workspace only", () =>
+      withRepository((repo) =>
+        Effect.gen(function*() {
+          const companyId = CompanyId.make("co-test")
+          assert.strictEqual((yield* repo.countCompanyDependants(harbour, companyId)).opportunities, 0)
+          for (const [i, workspaceId] of [harbour, harbour, nordlicht].entries()) {
+            const [stage] = yield* repo.listStages(workspaceId)
+            yield* repo.insertOpportunity({
+              id: OpportunityId.make(`op-test-${i}`),
+              workspaceId,
+              name: `Test ${i}`,
+              amount: 100,
+              expectedCloseDate: "2026-04-30",
+              stageId: stage!.id,
+              ownerId: UserId.make("u-tom"),
+              companyId,
+              createdBy: UserId.make("u-tom"),
+              createdAt: "2026-02-01T00:00:00.000Z",
+              updatedAt: "2026-02-01T00:00:00.000Z"
+            })
+          }
+          assert.strictEqual((yield* repo.countCompanyDependants(harbour, companyId)).opportunities, 2)
+          assert.strictEqual((yield* repo.countCompanyDependants(nordlicht, companyId)).opportunities, 1)
         })
       ))
 

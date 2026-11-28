@@ -113,3 +113,56 @@ export const useDeleteCompany = (id: string) => {
     },
   })
 }
+
+// Contact queries all live under ['contacts'], so one invalidation refreshes
+// the list, each Contact and every Company's Contact list.
+
+/** The Contacts of the signed-in User's Workspace. */
+export const useContacts = () =>
+  useQuery({
+    queryKey: ['contacts'],
+    queryFn: async () => unwrap(await api.GET('/api/contacts')),
+  })
+
+/** The Contacts who work at one Company. */
+export const useCompanyContacts = (companyId: string) =>
+  useQuery({
+    queryKey: ['contacts', 'byCompany', companyId],
+    queryFn: async () =>
+      unwrap(await api.GET('/api/companies/{id}/contacts', { params: { path: { id: companyId } } })),
+  })
+
+export const useContact = (id: string) =>
+  useQuery({
+    queryKey: ['contacts', id],
+    queryFn: async () => unwrap(await api.GET('/api/contacts/{id}', { params: { path: { id } } })),
+    retry: false,
+  })
+
+export const useCreateContact = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: Schemas['ContactInput']) => unwrap(await api.POST('/api/contacts', { body: input })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['contacts'] }),
+  })
+}
+
+export const useUpdateContact = (id: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: Schemas['ContactInput']) =>
+      unwrap(await api.PUT('/api/contacts/{id}', { params: { path: { id } }, body: input })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['contacts'] }),
+  })
+}
+
+export const useDeleteContact = (id: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => unwrap(await api.DELETE('/api/contacts/{id}', { params: { path: { id } } })),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ['contacts', id] })
+      return queryClient.invalidateQueries({ queryKey: ['contacts'] })
+    },
+  })
+}
