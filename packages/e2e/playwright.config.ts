@@ -1,9 +1,6 @@
 import { defineConfig, devices } from "@playwright/test"
 import path from "node:path"
-
-// Own ports, so the suite can run while `pnpm dev` is up.
-const API_PORT = "3101"
-const WEB_PORT = "5174"
+import { API_PORT, CONTROL_PORT, WEB_PORT } from "./tests/support/ports.ts"
 
 // Each run resets this file to the seed before the API starts. (webServer
 // starts before globalSetup, so the reset is part of the API's command.)
@@ -21,9 +18,9 @@ export default defineConfig({
   webServer: [
     {
       name: "api",
-      command: "pnpm --filter @crm/api reset && pnpm --filter @crm/api start",
+      command: "node scripts/api-supervisor.mjs",
       url: `http://127.0.0.1:${API_PORT}/api/users`,
-      env: { API_PORT, DATA_FILE },
+      env: { API_PORT, DATA_FILE, CONTROL_PORT },
       reuseExistingServer: false
     },
     {

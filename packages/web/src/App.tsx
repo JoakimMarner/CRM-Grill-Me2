@@ -1,9 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { ApiError, getActingUser, setActingUser } from '@/api/client'
+import { ApiError, getActingUser, type Schemas, setActingUser } from '@/api/client'
 import { useMe } from '@/api/queries'
 import { AppHeader } from '@/components/AppHeader'
+import { CompaniesPage } from '@/pages/CompaniesPage'
+import { EditCompanyPage, NewCompanyPage } from '@/pages/CompanyFormPage'
+import { CompanyPage } from '@/pages/CompanyPage'
 import { LoginPage } from '@/pages/LoginPage'
+import { type Route, useRoute } from '@/router'
 
 export default function App() {
   const queryClient = useQueryClient()
@@ -25,6 +29,7 @@ export default function App() {
 
 function SignedIn({ userId, onSignOut }: { userId: string; onSignOut: () => void }) {
   const me = useMe(userId)
+  const route = useRoute()
 
   // A stored User that no longer exists (e.g. after a reset): back to login.
   const unauthorized = me.error instanceof ApiError && me.error.status === 401
@@ -38,7 +43,22 @@ function SignedIn({ userId, onSignOut }: { userId: string; onSignOut: () => void
   return (
     <div className="min-h-svh">
       <AppHeader user={me.data.user} workspace={me.data.workspace} onSignOut={onSignOut} />
-      <main className="mx-auto max-w-6xl p-6" />
+      <main className="mx-auto max-w-6xl p-6">
+        <Page route={route} user={me.data.user} />
+      </main>
     </div>
   )
+}
+
+function Page({ route, user }: { route: Route; user: Schemas['User'] }) {
+  switch (route.page) {
+    case 'companies':
+      return <CompaniesPage />
+    case 'newCompany':
+      return <NewCompanyPage />
+    case 'company':
+      return <CompanyPage key={route.id} id={route.id} user={user} />
+    case 'editCompany':
+      return <EditCompanyPage key={route.id} id={route.id} />
+  }
 }

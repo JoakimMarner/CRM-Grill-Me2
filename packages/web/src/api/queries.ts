@@ -1,6 +1,6 @@
 // TanStack Query hooks: every API read in the app goes through one of these.
-import { useQuery } from '@tanstack/react-query'
-import { api, unwrap } from './client'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, type Schemas, unwrap } from './client'
 
 /** All seeded Users with their Workspace (login dropdown; no acting User needed). */
 export const useUsers = () =>
@@ -16,3 +16,45 @@ export const useMe = (userId: string) =>
     queryFn: async () => unwrap(await api.GET('/api/me')),
     retry: false,
   })
+
+/** The Companies of the signed-in User's Workspace. */
+export const useCompanies = () =>
+  useQuery({
+    queryKey: ['companies'],
+    queryFn: async () => unwrap(await api.GET('/api/companies')),
+  })
+
+export const useCompany = (id: string) =>
+  useQuery({
+    queryKey: ['companies', id],
+    queryFn: async () => unwrap(await api.GET('/api/companies/{id}', { params: { path: { id } } })),
+    retry: false,
+  })
+
+export const useCreateCompany = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: Schemas['CompanyInput']) => unwrap(await api.POST('/api/companies', { body: input })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['companies'] }),
+  })
+}
+
+export const useUpdateCompany = (id: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: Schemas['CompanyInput']) =>
+      unwrap(await api.PUT('/api/companies/{id}', { params: { path: { id } }, body: input })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['companies'] }),
+  })
+}
+
+export const useDeleteCompany = (id: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => unwrap(await api.DELETE('/api/companies/{id}', { params: { path: { id } } })),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ['companies', id] })
+      return queryClient.invalidateQueries({ queryKey: ['companies'] })
+    },
+  })
+}
