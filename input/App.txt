@@ -1,0 +1,6 @@
+Build a CRM MVP for demo purposes with basic company, contact and opportunity CRUD functionality. Ideally also configurable funnel stages and forecasting.
+A MVP of a web-based, multi-tenant B2B sales CRM built from scratch.
+
+Tech Stack:
+Server: a small Node + TypeScript API (Express or Hono) that loads the JSON file into memory at startup and writes it back on each change.
+
