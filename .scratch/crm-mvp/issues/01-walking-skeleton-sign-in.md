@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] pnpm-workspaces monorepo with web app, API, shared domain package and e2e package; `effect`, `@effect/platform-node` and `@effect/vitest` pinned to the same exact 4.1.7 version
 - [ ] Shared domain package holds Effect Schemas for Workspace and User; the web app imports only types from it, and its production bundle contains no Effect code
