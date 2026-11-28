@@ -1,0 +1,18 @@
+{
+  "name": "crm",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,green \"pnpm --filter @crm/api dev\" \"pnpm --filter @crm/web dev\"",
+    "reset": "pnpm --filter @crm/api reset",
+    "gen:api": "pnpm --filter @crm/api openapi && openapi-typescript packages/api/openapi.json -o packages/web/src/api/schema.d.ts",
+    "test": "pnpm --filter @crm/api test",
+    "e2e": "pnpm --filter @crm/e2e test",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "concurrently": "10.0.7",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}
