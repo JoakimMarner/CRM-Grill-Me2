@@ -17,9 +17,12 @@ export function AppHeader({ user, workspace, onSignOut }: Props) {
           <span data-testid="workspace-name" className="font-heading text-lg font-semibold">
             {workspace.name}
           </span>
-          <nav className="text-sm">
+          <nav className="flex gap-4 text-sm">
             <a className="hover:underline" href={href({ page: 'companies' })}>
               Companies
+            </a>
+            <a className="hover:underline" href={href({ page: 'opportunities' })}>
+              Opportunities
             </a>
           </nav>
         </div>

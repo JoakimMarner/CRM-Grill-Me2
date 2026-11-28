@@ -7,6 +7,9 @@ import { CompaniesPage } from '@/pages/CompaniesPage'
 import { EditCompanyPage, NewCompanyPage } from '@/pages/CompanyFormPage'
 import { CompanyPage } from '@/pages/CompanyPage'
 import { LoginPage } from '@/pages/LoginPage'
+import { OpportunitiesPage } from '@/pages/OpportunitiesPage'
+import { EditOpportunityPage, NewOpportunityPage } from '@/pages/OpportunityFormPage'
+import { OpportunityPage } from '@/pages/OpportunityPage'
 import { type Route, useRoute } from '@/router'
 
 export default function App() {
@@ -44,21 +47,29 @@ function SignedIn({ userId, onSignOut }: { userId: string; onSignOut: () => void
     <div className="min-h-svh">
       <AppHeader user={me.data.user} workspace={me.data.workspace} onSignOut={onSignOut} />
       <main className="mx-auto max-w-6xl p-6">
-        <Page route={route} user={me.data.user} />
+        <Page route={route} user={me.data.user} workspace={me.data.workspace} />
       </main>
     </div>
   )
 }
 
-function Page({ route, user }: { route: Route; user: Schemas['User'] }) {
+function Page({ route, user, workspace }: { route: Route; user: Schemas['User']; workspace: Schemas['Workspace'] }) {
   switch (route.page) {
     case 'companies':
       return <CompaniesPage />
     case 'newCompany':
       return <NewCompanyPage />
     case 'company':
-      return <CompanyPage key={route.id} id={route.id} user={user} />
+      return <CompanyPage key={route.id} id={route.id} user={user} workspace={workspace} />
     case 'editCompany':
       return <EditCompanyPage key={route.id} id={route.id} />
+    case 'opportunities':
+      return <OpportunitiesPage workspace={workspace} />
+    case 'newOpportunity':
+      return <NewOpportunityPage user={user} workspace={workspace} />
+    case 'opportunity':
+      return <OpportunityPage key={route.id} id={route.id} user={user} workspace={workspace} />
+    case 'editOpportunity':
+      return <EditOpportunityPage key={route.id} id={route.id} workspace={workspace} />
   }
 }

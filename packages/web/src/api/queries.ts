@@ -48,6 +48,61 @@ export const useUpdateCompany = (id: string) => {
   })
 }
 
+/** The Workspace's Pipeline, in order. */
+export const useStages = () =>
+  useQuery({
+    queryKey: ['stages'],
+    queryFn: async () => unwrap(await api.GET('/api/stages')),
+  })
+
+/** The Users of one Workspace (for choosing an Owner), from the public User list. */
+export const useWorkspaceUsers = (workspaceId: string) => {
+  const users = useUsers()
+  return { ...users, data: users.data?.filter((u) => u.workspace.id === workspaceId).map((u) => u.user) }
+}
+
+export const useOpportunities = () =>
+  useQuery({
+    queryKey: ['opportunities'],
+    queryFn: async () => unwrap(await api.GET('/api/opportunities')),
+  })
+
+export const useOpportunity = (id: string) =>
+  useQuery({
+    queryKey: ['opportunities', id],
+    queryFn: async () => unwrap(await api.GET('/api/opportunities/{id}', { params: { path: { id } } })),
+    retry: false,
+  })
+
+export const useCreateOpportunity = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: Schemas['NewOpportunity']) =>
+      unwrap(await api.POST('/api/opportunities', { body: input })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['opportunities'] }),
+  })
+}
+
+export const useUpdateOpportunity = (id: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: Schemas['OpportunityInput']) =>
+      unwrap(await api.PUT('/api/opportunities/{id}', { params: { path: { id } }, body: input })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['opportunities'] }),
+  })
+}
+
+export const useDeleteOpportunity = (id: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => unwrap(await api.DELETE('/api/opportunities/{id}', { params: { path: { id } } })),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ['opportunities', id] })
+      return queryClient.invalidateQueries({ queryKey: ['opportunities'] })
+    },
+  })
+}
+
 export const useDeleteCompany = (id: string) => {
   const queryClient = useQueryClient()
   return useMutation({

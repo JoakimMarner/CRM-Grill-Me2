@@ -1,8 +1,10 @@
 import { mayDelete } from '@crm/domain/access'
 import { ApiError, type Schemas } from '@/api/client'
-import { useCompany, useDeleteCompany, useUsers } from '@/api/queries'
+import { useCompany, useDeleteCompany, useOpportunities, useStages, useUsers } from '@/api/queries'
+import { OverdueBadge } from '@/components/Overdue'
 import { Button } from '@/components/ui/button'
-import { navigate } from '@/router'
+import { formatAmount } from '@/lib/money'
+import { href, navigate } from '@/router'
 
 const FIELDS = [
   { key: 'website', label: 'Website' },
@@ -12,7 +14,13 @@ const FIELDS = [
   { key: 'country', label: 'Country' },
 ] as const
 
-export function CompanyPage({ id, user }: { id: string; user: Schemas['User'] }) {
+interface Props {
+  id: string
+  user: Schemas['User']
+  workspace: Schemas['Workspace']
+}
+
+export function CompanyPage({ id, user, workspace }: Props) {
   const company = useCompany(id)
   const users = useUsers()
   const remove = useDeleteCompany(id)
@@ -57,6 +65,36 @@ export function CompanyPage({ id, user }: { id: string; user: Schemas['User'] })
         ))}
       </dl>
       {creator && <p className="text-sm text-muted-foreground">Created by {creator}</p>}
+      <CompanyOpportunities companyId={id} currency={workspace.currency} />
+    </section>
+  )
+}
+
+function CompanyOpportunities({ companyId, currency }: { companyId: string; currency: string }) {
+  const opportunities = useOpportunities()
+  const stages = useStages()
+  const mine = (opportunities.data ?? []).filter((o) => o.companyId === companyId)
+  return (
+    <section aria-labelledby="company-opportunities" className="flex flex-col gap-2">
+      <h2 id="company-opportunities" className="font-heading text-lg font-semibold">
+        Opportunities
+      </h2>
+      {opportunities.isSuccess && mine.length === 0 && <p className="text-sm text-muted-foreground">None yet.</p>}
+      <ul className="flex flex-col gap-1 text-sm">
+        {mine.map((o) => {
+          const stage = stages.data?.find((s) => s.id === o.stageId)
+          return (
+            <li key={o.id} className="flex items-center gap-3">
+              <a className="font-medium hover:underline" href={href({ page: 'opportunity', id: o.id })}>
+                {o.name}
+              </a>
+              <span className="tabular-nums">{formatAmount(o.amount, currency)}</span>
+              <span className="text-muted-foreground">{stage?.name}</span>
+              <OverdueBadge opportunity={o} stage={stage} />
+            </li>
+          )
+        })}
+      </ul>
     </section>
   )
 }
