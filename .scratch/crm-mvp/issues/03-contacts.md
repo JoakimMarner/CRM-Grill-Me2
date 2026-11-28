@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Companies)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Contact has first name, last name (required), email, phone, job title, Company (required, exactly one, same Workspace), Creator
 - [ ] Create, list, get, update and delete endpoints; missing last name or Company, or a Company from another Workspace → 400/404 as per the spec's error mapping
