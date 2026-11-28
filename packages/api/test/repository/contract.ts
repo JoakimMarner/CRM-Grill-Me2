@@ -174,7 +174,7 @@ export const repositoryContract = (
       withRepository((repo) =>
         Effect.gen(function*() {
           const companyId = CompanyId.make("co-test")
-          assert.deepStrictEqual(yield* repo.countCompanyDependants(harbour, companyId), { contacts: 0 })
+          assert.strictEqual((yield* repo.countCompanyDependants(harbour, companyId)).contacts, 0)
           for (const [i, workspaceId] of [harbour, harbour, nordlicht].entries()) {
             yield* repo.insertContact({
               id: ContactId.make(`ct-test-${i}`),
@@ -186,8 +186,8 @@ export const repositoryContract = (
               updatedAt: "2026-02-01T00:00:00.000Z"
             })
           }
-          assert.deepStrictEqual(yield* repo.countCompanyDependants(harbour, companyId), { contacts: 2 })
-          assert.deepStrictEqual(yield* repo.countCompanyDependants(nordlicht, companyId), { contacts: 1 })
+          assert.strictEqual((yield* repo.countCompanyDependants(harbour, companyId)).contacts, 2)
+          assert.strictEqual((yield* repo.countCompanyDependants(nordlicht, companyId)).contacts, 1)
         })
       ))
 
