@@ -1,6 +1,19 @@
 // The HTTP contract: every endpoint declared once against the domain Schemas.
 // It drives request validation, the handlers' types and the OpenAPI spec.
-import { Company, CompanyId, CompanyInput, Forbidden, NotFound, Unauthorized, User, UserWithWorkspace } from "@crm/domain"
+import {
+  Company,
+  CompanyHasDependants,
+  CompanyId,
+  CompanyInput,
+  Contact,
+  ContactId,
+  ContactInput,
+  Forbidden,
+  NotFound,
+  Unauthorized,
+  User,
+  UserWithWorkspace
+} from "@crm/domain"
 import { Context, Schema } from "effect"
 import {
   HttpApi,
@@ -56,6 +69,39 @@ export class CompaniesGroup extends HttpApiGroup.make("companies")
     HttpApiEndpoint.delete("remove", "/companies/:id", {
       params: { id: CompanyId },
       success: HttpApiSchema.NoContent,
+      error: [NotFound, Forbidden, CompanyHasDependants]
+    })
+  )
+  .middleware(ActingUser)
+{}
+
+/**
+ * The Contacts of the acting User's Workspace; any other Workspace's id is a 404.
+ * A Contact's Company must be in the same Workspace, else 404 for that Company.
+ */
+export class ContactsGroup extends HttpApiGroup.make("contacts")
+  .add(
+    HttpApiEndpoint.get("list", "/contacts", { success: Schema.Array(Contact) }),
+    HttpApiEndpoint.get("listForCompany", "/companies/:id/contacts", {
+      params: { id: CompanyId },
+      success: Schema.Array(Contact),
+      error: NotFound
+    }),
+    HttpApiEndpoint.get("get", "/contacts/:id", { params: { id: ContactId }, success: Contact, error: NotFound }),
+    HttpApiEndpoint.post("create", "/contacts", {
+      payload: ContactInput,
+      success: Contact.pipe(HttpApiSchema.status(201)),
+      error: NotFound
+    }),
+    HttpApiEndpoint.put("update", "/contacts/:id", {
+      params: { id: ContactId },
+      payload: ContactInput,
+      success: Contact,
+      error: NotFound
+    }),
+    HttpApiEndpoint.delete("remove", "/contacts/:id", {
+      params: { id: ContactId },
+      success: HttpApiSchema.NoContent,
       error: [NotFound, Forbidden]
     })
   )
@@ -66,6 +112,7 @@ export class Api extends HttpApi.make("crm")
   .add(PublicGroup)
   .add(SessionGroup)
   .add(CompaniesGroup)
+  .add(ContactsGroup)
   .prefix("/api")
   .annotateMerge(OpenApi.annotations({ title: "CRM API", version: "0.0.1" }))
 {}

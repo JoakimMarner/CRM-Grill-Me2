@@ -99,32 +99,81 @@ describe("companies", () => {
       assert.deepStrictEqual((yield* api.get(`/api/companies/${HARBOUR_COMPANY}`, { as: "u-tom" })).body, before.body)
     }))
 
+  // Seeded Companies have Contacts, so the delete tests use a Company with none.
+  const createEmptyCompany = (api: TestApi, as: string) =>
+    Effect.map(
+      api.request("POST", "/api/companies", { as, body: { name: "Short-lived Ltd" } }),
+      (res) => `/api/companies/${res.body.id}`
+    )
+
   it.effect("lets the Creator delete their Company", () =>
     Effect.gen(function*() {
       const api = yield* TestApi.make()
-      const res = yield* api.request("DELETE", `/api/companies/${HARBOUR_COMPANY}`, { as: "u-grace" })
+      const path = yield* createEmptyCompany(api, "u-grace")
+      const res = yield* api.request("DELETE", path, { as: "u-grace" })
 
       assert.strictEqual(res.status, 204)
-      assert.strictEqual((yield* api.get(`/api/companies/${HARBOUR_COMPANY}`, { as: "u-grace" })).status, 404)
+      assert.strictEqual((yield* api.get(path, { as: "u-grace" })).status, 404)
     }))
 
   it.effect("lets an Admin delete a Company someone else created", () =>
     Effect.gen(function*() {
       const api = yield* TestApi.make()
-      const res = yield* api.request("DELETE", `/api/companies/${HARBOUR_COMPANY}`, { as: "u-oliver" })
+      const path = yield* createEmptyCompany(api, "u-grace")
+      const res = yield* api.request("DELETE", path, { as: "u-oliver" })
 
       assert.strictEqual(res.status, 204)
-      assert.strictEqual((yield* api.get(`/api/companies/${HARBOUR_COMPANY}`, { as: "u-oliver" })).status, 404)
+      assert.strictEqual((yield* api.get(path, { as: "u-oliver" })).status, 404)
     }))
 
   it.effect("refuses with 403 when an ordinary User deletes someone else's Company", () =>
+    Effect.gen(function*() {
+      const api = yield* TestApi.make()
+      const path = yield* createEmptyCompany(api, "u-grace")
+      const res = yield* api.request("DELETE", path, { as: "u-tom" })
+
+      assert.strictEqual(res.status, 403)
+      assert.strictEqual(res.body._tag, "Forbidden")
+      assert.strictEqual((yield* api.get(path, { as: "u-tom" })).status, 200)
+    }))
+
+  it.effect("blocks deleting a Company that still has Contacts with 409 and the count, even for an Admin", () =>
+    Effect.gen(function*() {
+      const api = yield* TestApi.make()
+      const path = yield* createEmptyCompany(api, "u-grace")
+      const companyId = path.split("/").pop()
+      for (const lastName of ["Fox", "Hart"]) {
+        yield* api.request("POST", "/api/contacts", { as: "u-tom", body: { lastName, companyId } })
+      }
+
+      for (const as of ["u-grace", "u-oliver"]) {
+        const res = yield* api.request("DELETE", path, { as })
+        assert.strictEqual(res.status, 409)
+        assert.strictEqual(res.body._tag, "CompanyHasDependants")
+        assert.strictEqual(res.body.contacts, 2)
+      }
+      assert.strictEqual((yield* api.get(path, { as: "u-grace" })).status, 200)
+    }))
+
+  it.effect("allows deleting a Company once its Contacts are gone", () =>
+    Effect.gen(function*() {
+      const api = yield* TestApi.make()
+      const path = yield* createEmptyCompany(api, "u-grace")
+      const companyId = path.split("/").pop()
+      const contact = yield* api.request("POST", "/api/contacts", { as: "u-grace", body: { lastName: "Fox", companyId } })
+      assert.strictEqual((yield* api.request("DELETE", path, { as: "u-grace" })).status, 409)
+
+      yield* api.request("DELETE", `/api/contacts/${contact.body.id}`, { as: "u-grace" })
+      assert.strictEqual((yield* api.request("DELETE", path, { as: "u-grace" })).status, 204)
+    }))
+
+  it.effect("refuses an ordinary User with 403, not 409, on someone else's Company with Contacts", () =>
     Effect.gen(function*() {
       const api = yield* TestApi.make()
       const res = yield* api.request("DELETE", `/api/companies/${HARBOUR_COMPANY}`, { as: "u-tom" })
 
       assert.strictEqual(res.status, 403)
       assert.strictEqual(res.body._tag, "Forbidden")
-      assert.strictEqual((yield* api.get(`/api/companies/${HARBOUR_COMPANY}`, { as: "u-tom" })).status, 200)
     }))
 
   it.effect("answers 404 for another Workspace's Company on every endpoint, and changes nothing", () =>

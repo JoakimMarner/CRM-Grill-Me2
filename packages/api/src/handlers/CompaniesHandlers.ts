@@ -1,4 +1,4 @@
-import { CompanyId, Forbidden, NotFound } from "@crm/domain"
+import { CompanyHasDependants, CompanyId, Forbidden, NotFound } from "@crm/domain"
 import { mayDelete } from "@crm/domain/access"
 import { Clock, Effect, Option } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
@@ -62,6 +62,11 @@ export const CompaniesHandlers = HttpApiBuilder.group(
           if (Option.isNone(company)) return yield* notFound(params.id)
           if (!mayDelete(user, company.value)) {
             return yield* new Forbidden({ message: "Only the Creator or an Admin may delete this Company" })
+          }
+          // Blocked while anything depends on it; the error carries every count.
+          const dependants = yield* repo.countCompanyDependants(user.workspaceId, params.id)
+          if (Object.values(dependants).some((count) => count > 0)) {
+            return yield* new CompanyHasDependants(dependants)
           }
           yield* repo.deleteCompany(user.workspaceId, params.id)
         })
