@@ -1,7 +1,7 @@
 // The Repository contract: one suite every implementation must pass
 // (in-memory, JSON file, and later Supabase). Each test gets a fresh
 // Repository built from the seed by `makeLayer`.
-import { UserId, WorkspaceId } from "@crm/domain"
+import { CompanyId, UserId, WorkspaceId } from "@crm/domain"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect, Layer, Option, type Scope } from "effect"
 import { Repository } from "../../src/repository/Repository.ts"
@@ -63,6 +63,60 @@ export const repositoryContract = (
           assert.deepStrictEqual(Option.getOrThrow(updated), { id: nordlicht, name: "Nordlicht AG", currency: "CHF" })
           assert.deepStrictEqual(Option.getOrThrow(yield* repo.getWorkspace(nordlicht)), Option.getOrThrow(updated))
           assert.strictEqual(Option.getOrThrow(yield* repo.getWorkspace(harbour)).name, "Harbour & Pine Ltd")
+        })
+      ))
+
+    it.effect("lists only the given Workspace's Companies", () =>
+      withRepository((repo) =>
+        Effect.gen(function*() {
+          const companies = yield* repo.listCompanies(harbour)
+          assert.isAbove(companies.length, 0)
+          for (const c of companies) assert.strictEqual(c.workspaceId, harbour)
+        })
+      ))
+
+    it.effect("inserts, gets, updates and deletes a Company", () =>
+      withRepository((repo) =>
+        Effect.gen(function*() {
+          const id = CompanyId.make("co-test")
+          const company = {
+            id,
+            workspaceId: harbour,
+            name: "Test Ltd",
+            city: "York",
+            createdBy: UserId.make("u-tom"),
+            createdAt: "2026-02-01T00:00:00.000Z",
+            updatedAt: "2026-02-01T00:00:00.000Z"
+          }
+          yield* repo.insertCompany(company)
+          assert.deepStrictEqual(Option.getOrThrow(yield* repo.getCompany(harbour, id)), company)
+
+          const updated = yield* repo.updateCompany(harbour, id, { name: "Test Group" }, "2026-02-02T00:00:00.000Z")
+          const expected = {
+            id,
+            workspaceId: harbour,
+            name: "Test Group",
+            createdBy: UserId.make("u-tom"),
+            createdAt: "2026-02-01T00:00:00.000Z",
+            updatedAt: "2026-02-02T00:00:00.000Z"
+          }
+          assert.deepStrictEqual(Option.getOrThrow(updated), expected)
+          assert.deepStrictEqual(Option.getOrThrow(yield* repo.getCompany(harbour, id)), expected)
+
+          assert.isTrue(yield* repo.deleteCompany(harbour, id))
+          assert.isTrue(Option.isNone(yield* repo.getCompany(harbour, id)))
+          assert.isFalse(yield* repo.deleteCompany(harbour, id))
+        })
+      ))
+
+    it.effect("never reads, updates or deletes a Company through another Workspace", () =>
+      withRepository((repo) =>
+        Effect.gen(function*() {
+          const [company] = yield* repo.listCompanies(nordlicht)
+          assert.isTrue(Option.isNone(yield* repo.getCompany(harbour, company!.id)))
+          assert.isTrue(Option.isNone(yield* repo.updateCompany(harbour, company!.id, { name: "X" }, "2026-02-02")))
+          assert.isFalse(yield* repo.deleteCompany(harbour, company!.id))
+          assert.deepStrictEqual(Option.getOrThrow(yield* repo.getCompany(nordlicht, company!.id)), company)
         })
       ))
 

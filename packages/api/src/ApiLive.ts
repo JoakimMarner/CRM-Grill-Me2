@@ -5,10 +5,11 @@ import { Layer } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { ActingUserLive } from "./ActingUserLive.ts"
 import { Api } from "./Api.ts"
+import { CompaniesHandlers } from "./handlers/CompaniesHandlers.ts"
 import { PublicHandlers } from "./handlers/PublicHandlers.ts"
 import { SessionHandlers } from "./handlers/SessionHandlers.ts"
 
 export const ApiLive = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }).pipe(
-  Layer.provide([PublicHandlers, SessionHandlers]),
+  Layer.provide([PublicHandlers, SessionHandlers, CompaniesHandlers]),
   Layer.provide(ActingUserLive)
 )

@@ -1,8 +1,16 @@
 // The HTTP contract: every endpoint declared once against the domain Schemas.
 // It drives request validation, the handlers' types and the OpenAPI spec.
-import { Unauthorized, User, UserWithWorkspace } from "@crm/domain"
+import { Company, CompanyId, CompanyInput, Forbidden, NotFound, Unauthorized, User, UserWithWorkspace } from "@crm/domain"
 import { Context, Schema } from "effect"
-import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSecurity, OpenApi } from "effect/http-api"
+import {
+  HttpApi,
+  HttpApiEndpoint,
+  HttpApiGroup,
+  HttpApiMiddleware,
+  HttpApiSchema,
+  HttpApiSecurity,
+  OpenApi
+} from "effect/http-api"
 
 /** Header carrying the acting User's id (demo login; Supabase Auth later). */
 export const ACTING_USER_HEADER = "x-user-id"
@@ -30,9 +38,34 @@ export class SessionGroup extends HttpApiGroup.make("session")
   .middleware(ActingUser)
 {}
 
+/** The Companies of the acting User's Workspace; any other Workspace's id is a 404. */
+export class CompaniesGroup extends HttpApiGroup.make("companies")
+  .add(
+    HttpApiEndpoint.get("list", "/companies", { success: Schema.Array(Company) }),
+    HttpApiEndpoint.get("get", "/companies/:id", { params: { id: CompanyId }, success: Company, error: NotFound }),
+    HttpApiEndpoint.post("create", "/companies", {
+      payload: CompanyInput,
+      success: Company.pipe(HttpApiSchema.status(201))
+    }),
+    HttpApiEndpoint.put("update", "/companies/:id", {
+      params: { id: CompanyId },
+      payload: CompanyInput,
+      success: Company,
+      error: NotFound
+    }),
+    HttpApiEndpoint.delete("remove", "/companies/:id", {
+      params: { id: CompanyId },
+      success: HttpApiSchema.NoContent,
+      error: [NotFound, Forbidden]
+    })
+  )
+  .middleware(ActingUser)
+{}
+
 export class Api extends HttpApi.make("crm")
   .add(PublicGroup)
   .add(SessionGroup)
+  .add(CompaniesGroup)
   .prefix("/api")
   .annotateMerge(OpenApi.annotations({ title: "CRM API", version: "0.0.1" }))
 {}

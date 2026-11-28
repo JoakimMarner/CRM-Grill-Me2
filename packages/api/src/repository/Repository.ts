@@ -1,7 +1,17 @@
 // The Repository: the only way to read or write stored data (ADR 0002).
 // Every operation on Workspace data takes a `workspaceId` and can never see
 // outside that Workspace. The interface is the swap point for Supabase later.
-import type { CurrencyCode, User, UserId, UserWithWorkspace, Workspace, WorkspaceId } from "@crm/domain"
+import type {
+  Company,
+  CompanyId,
+  CompanyInput,
+  CurrencyCode,
+  User,
+  UserId,
+  UserWithWorkspace,
+  Workspace,
+  WorkspaceId
+} from "@crm/domain"
 import { Context, Effect, Layer, Option, Ref } from "effect"
 import type { Dataset } from "./Dataset.ts"
 
@@ -25,6 +35,20 @@ export class Repository extends Context.Service<Repository, {
     changes: WorkspaceChanges
   ) => Effect.Effect<Option.Option<Workspace>>
   readonly listUsers: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<User>>
+
+  readonly listCompanies: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<Company>>
+  readonly getCompany: (workspaceId: WorkspaceId, id: CompanyId) => Effect.Effect<Option.Option<Company>>
+  /** Stores a new Company in its own `workspaceId`. */
+  readonly insertCompany: (company: Company) => Effect.Effect<void>
+  /** Replaces the editable fields (an omitted one is cleared); none if not in this Workspace. */
+  readonly updateCompany: (
+    workspaceId: WorkspaceId,
+    id: CompanyId,
+    fields: CompanyInput,
+    updatedAt: string
+  ) => Effect.Effect<Option.Option<Company>>
+  /** Returns false if there was no such Company in this Workspace. */
+  readonly deleteCompany: (workspaceId: WorkspaceId, id: CompanyId) => Effect.Effect<boolean>
 }>()("crm/Repository") {
   /** In-memory implementation (tests). */
   static readonly layerMemory = (initial: Dataset) =>
@@ -69,6 +93,27 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
           { ...data, workspaces: data.workspaces.map((w) => (w.id === workspaceId ? updated : w)) }
         ]
       }),
-    listUsers: (workspaceId) => query((data) => data.users.filter((u) => u.workspaceId === workspaceId))
+    listUsers: (workspaceId) => query((data) => data.users.filter((u) => u.workspaceId === workspaceId)),
+
+    listCompanies: (workspaceId) => query((data) => data.companies.filter((c) => c.workspaceId === workspaceId)),
+    getCompany: (workspaceId, id) => query((data) => Option.fromNullishOr(findCompany(data, workspaceId, id))),
+    insertCompany: (company) => store.modify((data) => [undefined, { ...data, companies: [...data.companies, company] }]),
+    updateCompany: (workspaceId, id, fields, updatedAt) =>
+      store.modify((data) => {
+        const current = findCompany(data, workspaceId, id)
+        if (current === undefined) return [Option.none(), data]
+        const { createdBy, createdAt } = current
+        const updated: Company = { id, workspaceId, ...fields, createdBy, createdAt, updatedAt }
+        return [Option.some(updated), { ...data, companies: data.companies.map((c) => (c === current ? updated : c)) }]
+      }),
+    deleteCompany: (workspaceId, id) =>
+      store.modify((data) => {
+        const current = findCompany(data, workspaceId, id)
+        if (current === undefined) return [false, data]
+        return [true, { ...data, companies: data.companies.filter((c) => c !== current) }]
+      })
   })
 }
+
+const findCompany = (data: Dataset, workspaceId: WorkspaceId, id: CompanyId) =>
+  data.companies.find((c) => c.workspaceId === workspaceId && c.id === id)

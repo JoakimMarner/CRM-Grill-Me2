@@ -1,11 +1,12 @@
 // Everything the Repository stores, as one value. This is also the on-disk
 // format of the JSON data file and the shape of the seed.
-import { User, Workspace } from "@crm/domain"
+import { Company, User, Workspace } from "@crm/domain"
 import { Schema } from "effect"
 
 export const Dataset = Schema.Struct({
   workspaces: Schema.Array(Workspace),
-  users: Schema.Array(User)
+  users: Schema.Array(User),
+  companies: Schema.Array(Company)
 })
 export type Dataset = typeof Dataset.Type
 
