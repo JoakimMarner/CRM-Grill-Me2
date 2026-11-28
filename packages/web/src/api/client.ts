@@ -30,12 +30,14 @@ const actingUser: Middleware = {
 export const api = createClient<paths>({ baseUrl: '' })
 api.use(actingUser)
 
-/** An API call that failed; `status` is the HTTP status code. */
+/** An API call that failed; `status` is the HTTP status code, `body` the typed error (if any). */
 export class ApiError extends Error {
   readonly status: number
-  constructor(status: number, tag?: string) {
-    super(tag ?? `HTTP ${status}`)
+  readonly body: unknown
+  constructor(status: number, body?: unknown) {
+    super((body as { _tag?: string } | undefined)?._tag ?? `HTTP ${status}`)
     this.status = status
+    this.body = body
   }
 }
 
@@ -44,9 +46,6 @@ export class ApiError extends Error {
  * a body-less error response (e.g. 400) comes back with `error: undefined`.
  */
 export const unwrap = <T>(result: { data?: T; error?: unknown; response: Response }): T => {
-  if (!result.response.ok) {
-    const tag = (result.error as { _tag?: string } | undefined)?._tag
-    throw new ApiError(result.response.status, tag)
-  }
+  if (!result.response.ok) throw new ApiError(result.response.status, result.error)
   return result.data as T
 }

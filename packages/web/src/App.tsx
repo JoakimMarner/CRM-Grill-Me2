@@ -6,6 +6,9 @@ import { AppHeader } from '@/components/AppHeader'
 import { CompaniesPage } from '@/pages/CompaniesPage'
 import { EditCompanyPage, NewCompanyPage } from '@/pages/CompanyFormPage'
 import { CompanyPage } from '@/pages/CompanyPage'
+import { EditContactPage, NewContactPage } from '@/pages/ContactFormPage'
+import { ContactPage } from '@/pages/ContactPage'
+import { ContactsPage } from '@/pages/ContactsPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { type Route, useRoute } from '@/router'
 
@@ -60,5 +63,13 @@ function Page({ route, user }: { route: Route; user: Schemas['User'] }) {
       return <CompanyPage key={route.id} id={route.id} user={user} />
     case 'editCompany':
       return <EditCompanyPage key={route.id} id={route.id} />
+    case 'contacts':
+      return <ContactsPage />
+    case 'newContact':
+      return <NewContactPage key={route.companyId ?? ''} companyId={route.companyId} />
+    case 'contact':
+      return <ContactPage key={route.id} id={route.id} user={user} />
+    case 'editContact':
+      return <EditContactPage key={route.id} id={route.id} />
   }
 }
