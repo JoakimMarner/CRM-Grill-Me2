@@ -6,6 +6,10 @@ import type {
   CompanyId,
   CompanyInput,
   CurrencyCode,
+  Opportunity,
+  OpportunityId,
+  OpportunityInput,
+  Stage,
   User,
   UserId,
   UserWithWorkspace,
@@ -49,6 +53,23 @@ export class Repository extends Context.Service<Repository, {
   ) => Effect.Effect<Option.Option<Company>>
   /** Returns false if there was no such Company in this Workspace. */
   readonly deleteCompany: (workspaceId: WorkspaceId, id: CompanyId) => Effect.Effect<boolean>
+
+  /** The Workspace's Pipeline, ordered by position. */
+  readonly listStages: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<Stage>>
+
+  readonly listOpportunities: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<Opportunity>>
+  readonly getOpportunity: (workspaceId: WorkspaceId, id: OpportunityId) => Effect.Effect<Option.Option<Opportunity>>
+  /** Stores a new Opportunity in its own `workspaceId`. */
+  readonly insertOpportunity: (opportunity: Opportunity) => Effect.Effect<void>
+  /** Replaces the editable fields, keeping the Stage; none if not in this Workspace. */
+  readonly updateOpportunity: (
+    workspaceId: WorkspaceId,
+    id: OpportunityId,
+    fields: OpportunityInput,
+    updatedAt: string
+  ) => Effect.Effect<Option.Option<Opportunity>>
+  /** Returns false if there was no such Opportunity in this Workspace. */
+  readonly deleteOpportunity: (workspaceId: WorkspaceId, id: OpportunityId) => Effect.Effect<boolean>
 }>()("crm/Repository") {
   /** In-memory implementation (tests). */
   static readonly layerMemory = (initial: Dataset) =>
@@ -111,9 +132,39 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
         const current = findCompany(data, workspaceId, id)
         if (current === undefined) return [false, data]
         return [true, { ...data, companies: data.companies.filter((c) => c !== current) }]
+      }),
+
+    listStages: (workspaceId) =>
+      query((data) => data.stages.filter((s) => s.workspaceId === workspaceId).sort((a, b) => a.position - b.position)),
+
+    listOpportunities: (workspaceId) =>
+      query((data) => data.opportunities.filter((o) => o.workspaceId === workspaceId)),
+    getOpportunity: (workspaceId, id) =>
+      query((data) => Option.fromNullishOr(findOpportunity(data, workspaceId, id))),
+    insertOpportunity: (opportunity) =>
+      store.modify((data) => [undefined, { ...data, opportunities: [...data.opportunities, opportunity] }]),
+    updateOpportunity: (workspaceId, id, fields, updatedAt) =>
+      store.modify((data) => {
+        const current = findOpportunity(data, workspaceId, id)
+        if (current === undefined) return [Option.none(), data]
+        const { stageId, createdBy, createdAt } = current
+        const updated: Opportunity = { id, workspaceId, ...fields, stageId, createdBy, createdAt, updatedAt }
+        return [
+          Option.some(updated),
+          { ...data, opportunities: data.opportunities.map((o) => (o === current ? updated : o)) }
+        ]
+      }),
+    deleteOpportunity: (workspaceId, id) =>
+      store.modify((data) => {
+        const current = findOpportunity(data, workspaceId, id)
+        if (current === undefined) return [false, data]
+        return [true, { ...data, opportunities: data.opportunities.filter((o) => o !== current) }]
       })
   })
 }
 
 const findCompany = (data: Dataset, workspaceId: WorkspaceId, id: CompanyId) =>
   data.companies.find((c) => c.workspaceId === workspaceId && c.id === id)
+
+const findOpportunity = (data: Dataset, workspaceId: WorkspaceId, id: OpportunityId) =>
+  data.opportunities.find((o) => o.workspaceId === workspaceId && o.id === id)

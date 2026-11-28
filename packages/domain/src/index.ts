@@ -91,3 +91,88 @@ export const Company = Schema.Struct({
   updatedAt: Schema.String
 }).annotate({ identifier: "Company" })
 export type Company = typeof Company.Type
+
+/** A Company can't be deleted while anything still belongs to it; carries the counts. */
+export class CompanyHasDependants extends Schema.TaggedError<CompanyHasDependants>()(
+  "CompanyHasDependants",
+  { contacts: Schema.Int, opportunities: Schema.Int },
+  { httpApiStatus: 409 }
+) {}
+
+// ---- Pipeline ----
+
+export const StageId = Schema.String.pipe(Schema.brand("StageId"))
+export type StageId = typeof StageId.Type
+
+/** "open", or which of the three permanent Closed Stages this is. */
+export const StageKind = Schema.Literals(["open", "won", "lost", "cancelled"])
+export type StageKind = typeof StageKind.Type
+
+/** Win Probability, a whole percentage from 0 to 100. */
+export const WinProbability = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100 }))
+
+export const Stage = Schema.Struct({
+  id: StageId,
+  workspaceId: WorkspaceId,
+  name: Schema.String,
+  /** Sort key within the Pipeline; Closed Stages always sort after Open Stages. */
+  position: Schema.Int,
+  winProbability: WinProbability,
+  kind: StageKind
+}).annotate({ identifier: "Stage" })
+export type Stage = typeof Stage.Type
+
+// ---- Opportunities ----
+
+export const OpportunityId = Schema.String.pipe(Schema.brand("OpportunityId"))
+export type OpportunityId = typeof OpportunityId.Type
+
+/** A calendar date without time zone, `YYYY-MM-DD`. */
+export const CalendarDate = Schema.String.check(Schema.isPattern(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/))
+export type CalendarDate = typeof CalendarDate.Type
+
+/** Integer minor units (e.g. cents) of the Workspace's currency. */
+export const Amount = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
+
+/** The editable Opportunity fields. The Stage is chosen at creation; Stage changes are their own operation. */
+const opportunityFields = {
+  /** Required; must contain a non-space character. */
+  name: Schema.NonEmptyString.check(Schema.isPattern(/\S/)),
+  amount: Amount,
+  expectedCloseDate: CalendarDate,
+  /** The Owner: any User in the Workspace. */
+  ownerId: UserId,
+  /** Required: it can be changed to another Company in the Workspace, never cleared. */
+  companyId: CompanyId
+}
+
+/** Update payload: a full replacement of the editable fields. */
+export const OpportunityInput = Schema.Struct(opportunityFields).annotate({ identifier: "OpportunityInput" })
+export type OpportunityInput = typeof OpportunityInput.Type
+
+/** Create payload: the Owner defaults to the creating User; the Stage must be an Open Stage. */
+export const NewOpportunity = Schema.Struct({
+  ...opportunityFields,
+  ownerId: Schema.optionalKey(UserId),
+  stageId: StageId
+}).annotate({ identifier: "NewOpportunity" })
+export type NewOpportunity = typeof NewOpportunity.Type
+
+export const Opportunity = Schema.Struct({
+  id: OpportunityId,
+  workspaceId: WorkspaceId,
+  ...opportunityFields,
+  stageId: StageId,
+  /** The Creator. */
+  createdBy: UserId,
+  createdAt: Schema.String,
+  updatedAt: Schema.String
+}).annotate({ identifier: "Opportunity" })
+export type Opportunity = typeof Opportunity.Type
+
+/** An Opportunity can only be created in an Open Stage (Stage changes arrive separately). */
+export class StageNotOpen extends Schema.TaggedError<StageNotOpen>()(
+  "StageNotOpen",
+  { stageId: StageId },
+  { httpApiStatus: 409 }
+) {}

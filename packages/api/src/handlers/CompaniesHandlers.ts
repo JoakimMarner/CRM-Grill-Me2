@@ -1,4 +1,4 @@
-import { CompanyId, Forbidden, NotFound } from "@crm/domain"
+import { CompanyHasDependants, CompanyId, Forbidden, NotFound, type WorkspaceId } from "@crm/domain"
 import { mayDelete } from "@crm/domain/access"
 import { Clock, Effect, Option } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
@@ -15,6 +15,17 @@ export const CompaniesHandlers = HttpApiBuilder.group(
   "companies",
   Effect.fn(function*(handlers) {
     const repo = yield* Repository
+
+    /** Counts the records that still belong to a Company; any of them blocks its delete. */
+    const countDependants = (workspaceId: WorkspaceId, id: CompanyId) =>
+      Effect.gen(function*() {
+        const opportunities = yield* repo.listOpportunities(workspaceId)
+        return {
+          contacts: 0, // Contacts arrive in ticket 03
+          opportunities: opportunities.filter((o) => o.companyId === id).length
+        }
+      })
+
     return handlers.handleAll({
       list: () =>
         Effect.gen(function*() {
@@ -62,6 +73,10 @@ export const CompaniesHandlers = HttpApiBuilder.group(
           if (Option.isNone(company)) return yield* notFound(params.id)
           if (!mayDelete(user, company.value)) {
             return yield* new Forbidden({ message: "Only the Creator or an Admin may delete this Company" })
+          }
+          const dependants = yield* countDependants(user.workspaceId, params.id)
+          if (dependants.contacts > 0 || dependants.opportunities > 0) {
+            return yield* new CompanyHasDependants(dependants)
           }
           yield* repo.deleteCompany(user.workspaceId, params.id)
         })

@@ -127,6 +127,55 @@ describe("companies", () => {
       assert.strictEqual((yield* api.get(`/api/companies/${HARBOUR_COMPANY}`, { as: "u-tom" })).status, 200)
     }))
 
+  it.effect("refuses with 409 and the counts to delete a Company that still has Opportunities", () =>
+    Effect.gen(function*() {
+      const api = yield* TestApi.make()
+      const company = (yield* api.request("POST", "/api/companies", { as: "u-tom", body: { name: "Thames Robotics" } }))
+        .body
+      const opportunityIds: Array<string> = []
+      for (const name of ["Arm upgrade", "Service plan"]) {
+        const res = yield* api.request("POST", "/api/opportunities", {
+          as: "u-grace",
+          body: {
+            name,
+            amount: 50_000,
+            expectedCloseDate: "2026-04-30",
+            stageId: "st-ws-harbour-qualify",
+            companyId: company.id
+          }
+        })
+        opportunityIds.push(res.body.id)
+      }
+
+      // Even the Creator, and even an Admin, are blocked.
+      for (const as of ["u-tom", "u-oliver"]) {
+        const res = yield* api.request("DELETE", `/api/companies/${company.id}`, { as })
+        assert.strictEqual(res.status, 409)
+        assert.deepStrictEqual(res.body, { _tag: "CompanyHasDependants", contacts: 0, opportunities: 2 })
+      }
+      assert.strictEqual((yield* api.get(`/api/companies/${company.id}`, { as: "u-tom" })).status, 200)
+
+      // Once its Opportunities are gone, it can be deleted.
+      for (const id of opportunityIds) yield* api.request("DELETE", `/api/opportunities/${id}`, { as: "u-grace" })
+      assert.strictEqual((yield* api.request("DELETE", `/api/companies/${company.id}`, { as: "u-tom" })).status, 204)
+    }))
+
+  it.effect("still refuses an ordinary User with 403, not 409, for someone else's Company with Opportunities", () =>
+    Effect.gen(function*() {
+      const api = yield* TestApi.make()
+      yield* api.request("POST", "/api/opportunities", {
+        as: "u-tom",
+        body: {
+          name: "Hull survey",
+          amount: 1,
+          expectedCloseDate: "2026-04-30",
+          stageId: "st-ws-harbour-qualify",
+          companyId: HARBOUR_COMPANY
+        }
+      })
+      assert.strictEqual((yield* api.request("DELETE", `/api/companies/${HARBOUR_COMPANY}`, { as: "u-tom" })).status, 403)
+    }))
+
   it.effect("answers 404 for another Workspace's Company on every endpoint, and changes nothing", () =>
     Effect.gen(function*() {
       const api = yield* TestApi.make()

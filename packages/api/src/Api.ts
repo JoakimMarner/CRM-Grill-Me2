@@ -1,6 +1,22 @@
 // The HTTP contract: every endpoint declared once against the domain Schemas.
 // It drives request validation, the handlers' types and the OpenAPI spec.
-import { Company, CompanyId, CompanyInput, Forbidden, NotFound, Unauthorized, User, UserWithWorkspace } from "@crm/domain"
+import {
+  Company,
+  CompanyHasDependants,
+  CompanyId,
+  CompanyInput,
+  Forbidden,
+  NewOpportunity,
+  NotFound,
+  Opportunity,
+  OpportunityId,
+  OpportunityInput,
+  Stage,
+  StageNotOpen,
+  Unauthorized,
+  User,
+  UserWithWorkspace
+} from "@crm/domain"
 import { Context, Schema } from "effect"
 import {
   HttpApi,
@@ -56,6 +72,44 @@ export class CompaniesGroup extends HttpApiGroup.make("companies")
     HttpApiEndpoint.delete("remove", "/companies/:id", {
       params: { id: CompanyId },
       success: HttpApiSchema.NoContent,
+      error: [NotFound, Forbidden, CompanyHasDependants]
+    })
+  )
+  .middleware(ActingUser)
+{}
+
+/** The acting User's Workspace's Pipeline. */
+export class StagesGroup extends HttpApiGroup.make("stages")
+  .add(HttpApiEndpoint.get("list", "/stages", { success: Schema.Array(Stage) }))
+  .middleware(ActingUser)
+{}
+
+/**
+ * The Opportunities of the acting User's Workspace. A Company, Owner or Stage
+ * that isn't in the Workspace is a 404, like any other id.
+ */
+export class OpportunitiesGroup extends HttpApiGroup.make("opportunities")
+  .add(
+    HttpApiEndpoint.get("list", "/opportunities", { success: Schema.Array(Opportunity) }),
+    HttpApiEndpoint.get("get", "/opportunities/:id", {
+      params: { id: OpportunityId },
+      success: Opportunity,
+      error: NotFound
+    }),
+    HttpApiEndpoint.post("create", "/opportunities", {
+      payload: NewOpportunity,
+      success: Opportunity.pipe(HttpApiSchema.status(201)),
+      error: [NotFound, StageNotOpen]
+    }),
+    HttpApiEndpoint.put("update", "/opportunities/:id", {
+      params: { id: OpportunityId },
+      payload: OpportunityInput,
+      success: Opportunity,
+      error: NotFound
+    }),
+    HttpApiEndpoint.delete("remove", "/opportunities/:id", {
+      params: { id: OpportunityId },
+      success: HttpApiSchema.NoContent,
       error: [NotFound, Forbidden]
     })
   )
@@ -66,6 +120,8 @@ export class Api extends HttpApi.make("crm")
   .add(PublicGroup)
   .add(SessionGroup)
   .add(CompaniesGroup)
+  .add(StagesGroup)
+  .add(OpportunitiesGroup)
   .prefix("/api")
   .annotateMerge(OpenApi.annotations({ title: "CRM API", version: "0.0.1" }))
 {}
