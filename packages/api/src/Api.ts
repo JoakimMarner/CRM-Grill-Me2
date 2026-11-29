@@ -8,14 +8,20 @@ import {
   Contact,
   ContactId,
   ContactInput,
+  ContactAlreadyLinked,
+  ContactNotAtCompany,
+  ContactRole,
   Forbidden,
+  LinkContact,
   NewOpportunity,
   Note,
   NoteInput,
   NotFound,
   Opportunity,
+  OpportunityContact,
   OpportunityId,
   OpportunityInput,
+  SetContactRole,
   Stage,
   StageChange,
   StageHistoryEntry,
@@ -175,6 +181,49 @@ export class StageHistoryGroup extends HttpApiGroup.make("stageHistory")
   .middleware(ActingUser)
 {}
 
+/** The acting User's Workspace's Contact Role list. */
+export class ContactRolesGroup extends HttpApiGroup.make("contactRoles")
+  .add(HttpApiEndpoint.get("list", "/contact-roles", { success: Schema.Array(ContactRole) }))
+  .middleware(ActingUser)
+{}
+
+/**
+ * Contacts linked to Opportunities, each with one Contact Role. A Contact can
+ * only be linked to an Opportunity of its own Company, at most once.
+ */
+export class OpportunityContactsGroup extends HttpApiGroup.make("opportunityContacts")
+  .add(
+    HttpApiEndpoint.get("listForOpportunity", "/opportunities/:id/contacts", {
+      params: { id: OpportunityId },
+      success: Schema.Array(OpportunityContact),
+      error: NotFound
+    }),
+    HttpApiEndpoint.post("link", "/opportunities/:id/contacts", {
+      params: { id: OpportunityId },
+      payload: LinkContact,
+      success: OpportunityContact.pipe(HttpApiSchema.status(201)),
+      error: [NotFound, ContactNotAtCompany, ContactAlreadyLinked]
+    }),
+    HttpApiEndpoint.put("setRole", "/opportunities/:id/contacts/:contactId", {
+      params: { id: OpportunityId, contactId: ContactId },
+      payload: SetContactRole,
+      success: OpportunityContact,
+      error: NotFound
+    }),
+    HttpApiEndpoint.delete("unlink", "/opportunities/:id/contacts/:contactId", {
+      params: { id: OpportunityId, contactId: ContactId },
+      success: HttpApiSchema.NoContent,
+      error: NotFound
+    }),
+    HttpApiEndpoint.get("listForContact", "/contacts/:id/opportunities", {
+      params: { id: ContactId },
+      success: Schema.Array(OpportunityContact),
+      error: NotFound
+    })
+  )
+  .middleware(ActingUser)
+{}
+
 /**
  * The Notes on each Company, Contact and Opportunity: create and list only.
  * There are no update or delete endpoints; a Note goes only with its record.
@@ -241,6 +290,8 @@ export class Api extends HttpApi.make("crm")
   .add(ContactsGroup)
   .add(StagesGroup)
   .add(OpportunitiesGroup)
+  .add(ContactRolesGroup)
+  .add(OpportunityContactsGroup)
   .add(StageHistoryGroup)
   .add(NotesGroup)
   .add(ForecastGroup)

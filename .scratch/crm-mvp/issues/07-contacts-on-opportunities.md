@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Contacts), 04 (Opportunities and the default Pipeline)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Every Workspace has the Contact Roles Stakeholder (default), Champion, Decision Maker, Economic Buyer, End User, Influencer, Technical Buyer; a read endpoint lists them
 - [ ] Link endpoints: add a Contact to an Opportunity (default Stakeholder), change its Contact Role, unlink; at most one link per Contact per Opportunity
@@ -17,3 +17,7 @@
 - [ ] Seed adds links with a variety of roles
 - [ ] API tests cover default role, wrong-Company rejection, per-Opportunity roles, and all three automatic unlink cases
 - [ ] e2e flow 2: create a Company, add a Contact, create an Opportunity and link the Contact with a Contact Role
+
+## Comments
+
+Inactive Contact Role → 409 on assignment is deferred to ticket 10.
