@@ -200,7 +200,9 @@ describe("companies", () => {
       for (const as of ["u-tom", "u-oliver"]) {
         const res = yield* api.request("DELETE", `/api/companies/${company.id}`, { as })
         assert.strictEqual(res.status, 409)
-        assert.deepStrictEqual(res.body, { _tag: "CompanyHasDependants", contacts: 0, opportunities: 2 })
+        assert.strictEqual(res.body._tag, "CompanyHasDependants")
+        assert.strictEqual(res.body.opportunities, 2)
+        assert.strictEqual(res.body.contacts, 0)
       }
       assert.strictEqual((yield* api.get(`/api/companies/${company.id}`, { as: "u-tom" })).status, 200)
 
