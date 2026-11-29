@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,green \"pnpm --filter @crm/api dev\" \"pnpm --filter @crm/web dev\"",
     "reset": "pnpm --filter @crm/api reset",
+    "seed": "pnpm reset",
     "gen:api": "pnpm --filter @crm/api openapi && openapi-typescript packages/api/openapi.json -o packages/web/src/api/schema.d.ts",
     "test": "pnpm --filter @crm/api test",
     "e2e": "pnpm --filter @crm/e2e test",

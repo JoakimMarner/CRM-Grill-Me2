@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
-import { restartApi } from "./support/api.ts"
+import { RESTART_TIMEOUT_MS, restartApi } from "./support/api.ts"
 import { signIn } from "./support/session.ts"
 
 const companyRows = (page: Page) => page.getByRole("table").getByRole("row").filter({ has: page.getByRole("link") })
@@ -82,6 +82,7 @@ test("a User creates, edits and deletes a Company", async ({ page }) => {
 
 // e2e flow 7
 test("a created Company survives an API restart", async ({ page, request }) => {
+  test.setTimeout(RESTART_TIMEOUT_MS + 30_000)
   const name = `Restart Test ${Date.now()}`
   await page.goto("/")
   await signIn(page, "Lukas Weber")
