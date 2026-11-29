@@ -9,6 +9,8 @@ import {
   type Opportunity,
   OpportunityId,
   type OpportunityInput,
+  type StageHistoryEntry,
+  StageHistoryEntryId,
   UserId,
   WorkspaceId
 } from "@crm/domain"
@@ -57,7 +59,7 @@ const opportunity = (
   workspaceId: WorkspaceId,
   id: string,
   stage: string,
-  fields: Omit<OpportunityInput, "companyId"> & { readonly companyId: string }
+  fields: Omit<OpportunityInput, "companyId"> & { readonly companyId: string; readonly closedDate?: string }
 ): Opportunity => ({
   id: OpportunityId.make(id),
   workspaceId,
@@ -70,7 +72,8 @@ const opportunity = (
 })
 
 // Expected Close Dates: Feb 2026 is Overdue from mid-Feb 2026 on; 2027 dates stay ahead for a while.
-export const seed: Dataset = {
+// Stage History is derived from these records below.
+const records: Omit<Dataset, "stageHistory"> = {
   workspaces: [
     { id: nordlicht, name: "Nordlicht GmbH", currency: "EUR" },
     { id: harbour, name: "Harbour & Pine Ltd", currency: "GBP" }
@@ -404,8 +407,75 @@ export const seed: Dataset = {
       ownerId: anna,
       companyId: "co-nl-hansa-medien"
     }),
+    // Closed (see HISTORY_PATHS for how they got there)
+    opportunity(nordlicht, "op-nl-donau-warehouse", "won", {
+      name: "Donau warehouse scanners",
+      amount: 3_600_000,
+      expectedCloseDate: "2026-02-13",
+      closedDate: "2026-02-11",
+      ownerId: mia,
+      companyId: "co-nl-donau-logistik"
+    }),
+    opportunity(nordlicht, "op-nl-nordsee-site", "lost", {
+      name: "Nordsee Bau site monitoring",
+      amount: 1_900_000,
+      expectedCloseDate: "2026-02-27",
+      closedDate: "2026-01-30",
+      ownerId: anna,
+      companyId: "co-nl-nordsee-bau"
+    }),
+    opportunity(nordlicht, "op-nl-moselgold-shop", "cancelled", {
+      name: "Moselgold online shop",
+      amount: 450_000,
+      expectedCloseDate: "2026-03-31",
+      closedDate: "2026-01-24",
+      ownerId: mia,
+      companyId: "co-nl-moselgold"
+    }),
+    opportunity(nordlicht, "op-nl-isar-support", "won", {
+      name: "Isar Software support contract",
+      amount: 1_200_000,
+      expectedCloseDate: "2025-12-19",
+      closedDate: "2025-12-18",
+      ownerId: lukas,
+      companyId: "co-nl-isar-software"
+    }),
 
     // Harbour & Pine Ltd (GBP)
+    // Closed (see HISTORY_PATHS for how they got there)
+    opportunity(harbour, "op-hp-fenland-sensors", "won", {
+      name: "Fenland soil sensors",
+      amount: 2_750_000,
+      expectedCloseDate: "2026-02-13",
+      closedDate: "2026-02-11",
+      ownerId: tom,
+      companyId: "co-hp-fenland-farms"
+    }),
+    opportunity(harbour, "op-hp-highland-pos", "lost", {
+      name: "Highland Outdoor tills",
+      amount: 1_100_000,
+      expectedCloseDate: "2026-02-27",
+      closedDate: "2026-01-30",
+      ownerId: grace,
+      companyId: "co-hp-highland-outdoor"
+    }),
+    opportunity(harbour, "op-hp-greenwich-pilot", "cancelled", {
+      name: "Greenwich forecasting pilot",
+      amount: 600_000,
+      expectedCloseDate: "2026-03-31",
+      closedDate: "2026-01-24",
+      ownerId: oliver,
+      companyId: "co-hp-greenwich-analytics"
+    }),
+    opportunity(harbour, "op-hp-caledonian-labels", "won", {
+      name: "Caledonian label printing",
+      amount: 980_000,
+      expectedCloseDate: "2025-12-19",
+      closedDate: "2025-12-18",
+      ownerId: oliver,
+      companyId: "co-hp-caledonian"
+    }),
+    // Open
     opportunity(harbour, "op-hp-caledonian-casks", "qualify", {
       name: "Caledonian cask tracking",
       amount: 1_800_000,
@@ -450,3 +520,48 @@ export const seed: Dataset = {
     })
   ]
 }
+
+// ---- Stage History ----
+
+const OPEN_KEYS = ["qualify", "discover", "demo", "propose", "negotiate"]
+const HISTORY_STEP_MS = 6 * 24 * 60 * 60 * 1000
+
+/**
+ * The Stage keys each seeded Opportunity moved through. Open ones not listed
+ * walked up the Pipeline from Qualify; the backfilled Won deals were created
+ * directly in Won. Closed Dates above match the last step's date.
+ */
+const HISTORY_PATHS: Record<string, ReadonlyArray<string>> = {
+  "op-nl-donau-warehouse": [...OPEN_KEYS, "won"],
+  "op-nl-nordsee-site": ["qualify", "discover", "demo", "lost"],
+  "op-nl-moselgold-shop": ["qualify", "discover", "cancelled"],
+  "op-nl-isar-support": ["won"],
+  "op-hp-fenland-sensors": [...OPEN_KEYS, "won"],
+  "op-hp-highland-pos": ["qualify", "discover", "demo", "lost"],
+  "op-hp-greenwich-pilot": ["qualify", "discover", "cancelled"],
+  "op-hp-caledonian-labels": ["won"]
+}
+
+/** One entry per step, from creation on, six days apart, by the Owner. */
+const stageHistoryOf = (o: Opportunity): ReadonlyArray<StageHistoryEntry> => {
+  const pipeline = defaultPipeline(o.workspaceId)
+  const currentKey = o.stageId.slice(`st-${o.workspaceId}-`.length)
+  const path = HISTORY_PATHS[o.id] ?? OPEN_KEYS.slice(0, OPEN_KEYS.indexOf(currentKey) + 1)
+  const stageOf = (key: string) => pipeline.find((s) => s.id === defaultStageId(o.workspaceId, key))!
+  return path.map((key, i) => {
+    const to = stageOf(key)
+    const from = i === 0 ? undefined : stageOf(path[i - 1]!)
+    return {
+      id: StageHistoryEntryId.make(`sh-${o.id}-${i + 1}`),
+      workspaceId: o.workspaceId,
+      opportunityId: o.id,
+      ...(from === undefined ? {} : { fromStageId: from.id, fromStageName: from.name }),
+      toStageId: to.id,
+      toStageName: to.name,
+      changedAt: new Date(Date.parse(SEEDED_AT) + i * HISTORY_STEP_MS).toISOString(),
+      changedBy: o.ownerId
+    }
+  })
+}
+
+export const seed: Dataset = { ...records, stageHistory: records.opportunities.flatMap(stageHistoryOf) }

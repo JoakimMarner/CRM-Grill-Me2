@@ -10,7 +10,6 @@ const DOVER = "co-hp-dover-freight"
 const ALPENBLICK = "co-nl-alpenblick"
 const HARBOUR_QUALIFY = "st-ws-harbour-qualify"
 const HARBOUR_PROPOSE = "st-ws-harbour-propose"
-const HARBOUR_WON = "st-ws-harbour-won"
 const NORDLICHT_QUALIFY = "st-ws-nordlicht-qualify"
 
 const newOpportunity = (overrides: Record<string, unknown> = {}) => ({
@@ -82,17 +81,6 @@ describe("opportunities", () => {
         assert.deepStrictEqual(res.body, error)
       }
       assert.deepStrictEqual((yield* api.get("/api/opportunities", { as: "u-tom" })).body, before.body)
-    }))
-
-  it.effect("rejects with 409 creating an Opportunity in a Closed Stage", () =>
-    Effect.gen(function*() {
-      const api = yield* Harness.make()
-      const res = yield* api.request("POST", "/api/opportunities", {
-        as: "u-tom",
-        body: newOpportunity({ stageId: HARBOUR_WON })
-      })
-      assert.strictEqual(res.status, 409)
-      assert.deepStrictEqual(res.body, { _tag: "StageNotOpen", stageId: HARBOUR_WON })
     }))
 
   it.effect("rejects an invalid Opportunity with 400", () =>

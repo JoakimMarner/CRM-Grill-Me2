@@ -11,8 +11,10 @@ import { OpportunitiesHandlers } from "./handlers/OpportunitiesHandlers.ts"
 import { PublicHandlers } from "./handlers/PublicHandlers.ts"
 import { SessionHandlers } from "./handlers/SessionHandlers.ts"
 import { StagesHandlers } from "./handlers/StagesHandlers.ts"
+import { StageHistoryHandlers } from "./handlers/StageHistoryHandlers.ts"
 
 export const ApiLive = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }).pipe(
   Layer.provide([PublicHandlers, SessionHandlers, CompaniesHandlers, ContactsHandlers, StagesHandlers, OpportunitiesHandlers]),
+  Layer.provide(StageHistoryHandlers),
   Layer.provide(ActingUserLive)
 )

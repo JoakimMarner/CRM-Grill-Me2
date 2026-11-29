@@ -15,7 +15,8 @@ import {
   OpportunityId,
   OpportunityInput,
   Stage,
-  StageNotOpen,
+  StageChange,
+  StageHistoryEntry,
   Unauthorized,
   User,
   UserWithWorkspace
@@ -135,7 +136,7 @@ export class OpportunitiesGroup extends HttpApiGroup.make("opportunities")
     HttpApiEndpoint.post("create", "/opportunities", {
       payload: NewOpportunity,
       success: Opportunity.pipe(HttpApiSchema.status(201)),
-      error: [NotFound, StageNotOpen]
+      error: NotFound
     }),
     HttpApiEndpoint.put("update", "/opportunities/:id", {
       params: { id: OpportunityId },
@@ -147,6 +148,24 @@ export class OpportunitiesGroup extends HttpApiGroup.make("opportunities")
       params: { id: OpportunityId },
       success: HttpApiSchema.NoContent,
       error: [NotFound, Forbidden]
+    }),
+    HttpApiEndpoint.put("changeStage", "/opportunities/:id/stage", {
+      params: { id: OpportunityId },
+      payload: StageChange,
+      success: Opportunity,
+      error: NotFound
+    })
+  )
+  .middleware(ActingUser)
+{}
+
+/** An Opportunity's Stage History: read only, written by creation and Stage changes. */
+export class StageHistoryGroup extends HttpApiGroup.make("stageHistory")
+  .add(
+    HttpApiEndpoint.get("listForOpportunity", "/opportunities/:id/history", {
+      params: { id: OpportunityId },
+      success: Schema.Array(StageHistoryEntry),
+      error: NotFound
     })
   )
   .middleware(ActingUser)
@@ -159,6 +178,7 @@ export class Api extends HttpApi.make("crm")
   .add(ContactsGroup)
   .add(StagesGroup)
   .add(OpportunitiesGroup)
+  .add(StageHistoryGroup)
   .prefix("/api")
   .annotateMerge(OpenApi.annotations({ title: "CRM API", version: "0.0.1" }))
 {}

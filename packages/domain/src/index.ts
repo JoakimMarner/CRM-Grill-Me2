@@ -191,11 +191,16 @@ const opportunityFields = {
 export const OpportunityInput = Schema.Struct(opportunityFields).annotate({ identifier: "OpportunityInput" })
 export type OpportunityInput = typeof OpportunityInput.Type
 
-/** Create payload: the Owner defaults to the creating User; the Stage must be an Open Stage. */
+/**
+ * Create payload: the Owner defaults to the creating User. The Stage may be a
+ * Closed Stage (backfilling a deal that already closed); its Closed Date then
+ * defaults to today. A Closed Date sent with an Open Stage is ignored.
+ */
 export const NewOpportunity = Schema.Struct({
   ...opportunityFields,
   ownerId: Schema.optionalKey(UserId),
-  stageId: StageId
+  stageId: StageId,
+  closedDate: Schema.optionalKey(CalendarDate)
 }).annotate({ identifier: "NewOpportunity" })
 export type NewOpportunity = typeof NewOpportunity.Type
 
@@ -204,16 +209,45 @@ export const Opportunity = Schema.Struct({
   workspaceId: WorkspaceId,
   ...opportunityFields,
   stageId: StageId,
+  /** The Closed Date: present only while in a Closed Stage. */
+  closedDate: Schema.optionalKey(CalendarDate),
   /** The Creator. */
   createdBy: UserId,
   createdAt: Schema.String,
   updatedAt: Schema.String
 }).annotate({ identifier: "Opportunity" })
 export type Opportunity = typeof Opportunity.Type
+/**
+ * Stage change payload. Entering a Closed Stage sets the Closed Date to
+ * `closedDate`, or today if none is given; resending the current Closed Stage
+ * edits the Closed Date (kept if none is given). An Open Stage clears it.
+ */
+export const StageChange = Schema.Struct({
+  stageId: StageId,
+  closedDate: Schema.optionalKey(CalendarDate)
+}).annotate({ identifier: "StageChange" })
+export type StageChange = typeof StageChange.Type
 
-/** An Opportunity can only be created in an Open Stage (Stage changes arrive separately). */
-export class StageNotOpen extends Schema.TaggedError<StageNotOpen>()(
-  "StageNotOpen",
-  { stageId: StageId },
-  { httpApiStatus: 409 }
-) {}
+// ---- Stage History ----
+
+export const StageHistoryEntryId = Schema.String.pipe(Schema.brand("StageHistoryEntryId"))
+export type StageHistoryEntryId = typeof StageHistoryEntryId.Type
+
+/**
+ * One Stage move of an Opportunity; permanent (no update or delete). Stage
+ * names are copied when it is written, so renames don't rewrite the past.
+ * The first entry, written on creation, has no from-Stage.
+ */
+export const StageHistoryEntry = Schema.Struct({
+  id: StageHistoryEntryId,
+  workspaceId: WorkspaceId,
+  opportunityId: OpportunityId,
+  fromStageId: Schema.optionalKey(StageId),
+  fromStageName: Schema.optionalKey(Schema.String),
+  toStageId: StageId,
+  toStageName: Schema.String,
+  changedAt: Schema.String,
+  /** The acting User. */
+  changedBy: UserId
+}).annotate({ identifier: "StageHistoryEntry" })
+export type StageHistoryEntry = typeof StageHistoryEntry.Type
