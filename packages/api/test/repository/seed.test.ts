@@ -118,6 +118,8 @@ for (const [name, layerOn] of implementations) {
                 if (kind === "won") wonMonths.add(o.closedDate!.slice(0, 7))
               }
               assert.isAtLeast(wonMonths.size, 3, `${ws}: Won in too few months`)
+              // The forecast's current month always has a Won deal, so Won and Win Rate are never empty.
+              assert.isTrue(wonMonths.has(today.slice(0, 7)), `${ws}: nothing Won this month`)
             }
           })
         ))

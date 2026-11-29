@@ -795,8 +795,8 @@ export const makeSeed = (now: Date): Dataset => {
         ownerId: anna,
         companyId: "co-nl-hansa-medien",
         opened: -100,
-        expectedClose: -5,
-        closed: -8
+        expectedClose: 3,
+        closed: 0 // Won today, so the forecast's current month is never empty
       }),
       opportunity(nordlicht, "op-nl-bergkristall-audit", "won", {
         name: "Bergkristall audit trail",
@@ -1051,8 +1051,8 @@ export const makeSeed = (now: Date): Dataset => {
         ownerId: grace,
         companyId: "co-hp-solent-yachts",
         opened: -100,
-        expectedClose: -5,
-        closed: -8
+        expectedClose: 3,
+        closed: 0 // Won today, so the forecast's current month is never empty
       }),
       opportunity(harbour, "op-hp-greenwich-training", "won", {
         name: "Greenwich analyst training",
@@ -1256,7 +1256,7 @@ export const makeSeed = (now: Date): Dataset => {
       note(nordlicht, "nt-nl-yard-1", lukas, "opportunity", "op-nl-donau-yard", 2, "14:50",
         "Anja is pushing internally; legal review of the contract is under way."),
       note(nordlicht, "nt-nl-newsletter-1", anna, "opportunity", "op-nl-hansa-newsletter", 10, "11:00",
-        "Laura signed the order. Kick-off next Monday."),
+        "Laura has the order form; she expects to sign within two weeks."),
       // Harbour & Pine Ltd
       note(harbour, "nt-hp-dover-1", tom, "company", "co-hp-dover-freight", 55, "13:00",
         "Moving to a new depot in Q2; scheduling is their biggest headache."),
@@ -1316,6 +1316,7 @@ export const makeSeed = (now: Date): Dataset => {
   // ---- Stage History ----
 
   const lastOpenMove = midnight - 2 * DAY_MS + 16 * HOUR_MS
+  const latest = now.getTime() - 60 * 1000
   const toHour = (ms: number) => Math.round(ms / HOUR_MS) * HOUR_MS
 
   /**
@@ -1335,7 +1336,8 @@ export const makeSeed = (now: Date): Dataset => {
     const changedAt = (i: number) => {
       if (i === 0) return created
       if (o.closedDate === undefined) return created + i * toHour(Math.min(MAX_STEP_MS, (lastOpenMove - created) / steps))
-      const closedAt = Date.parse(`${o.closedDate}T16:00:00.000Z`)
+      // At 16:00 on the Closed Date, or earlier for a deal closed today, so it is never in the future.
+      const closedAt = Math.max(Date.parse(o.closedDate), Math.min(Date.parse(`${o.closedDate}T16:00:00.000Z`), latest))
       return i === steps ? closedAt : created + toHour((i * (closedAt - created)) / steps)
     }
     return path.map((key, i) => {
