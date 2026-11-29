@@ -29,10 +29,13 @@ import type {
   CalendarDate,
   StageId
 } from "@crm/domain"
-import { StageHistoryEntryId } from "@crm/domain"
+import { StageHistoryEntryId, type StorageWriteFailed } from "@crm/domain"
 import { Context, Effect, Layer, Option, Ref } from "effect"
 import { randomUUID } from "node:crypto"
 import type { Dataset } from "./Dataset.ts"
+
+/** A change to stored data. It fails, changing nothing, if the data can't be saved. */
+export type Write<A> = Effect.Effect<A, StorageWriteFailed>
 
 export interface WorkspaceChanges {
   readonly name?: string
@@ -61,38 +64,38 @@ export class Repository extends Context.Service<Repository, {
   readonly updateWorkspace: (
     workspaceId: WorkspaceId,
     changes: WorkspaceChanges
-  ) => Effect.Effect<Option.Option<Workspace>>
+  ) => Write<Option.Option<Workspace>>
   readonly listUsers: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<User>>
 
   readonly listCompanies: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<Company>>
   readonly getCompany: (workspaceId: WorkspaceId, id: CompanyId) => Effect.Effect<Option.Option<Company>>
   /** Stores a new Company in its own `workspaceId`. */
-  readonly insertCompany: (company: Company) => Effect.Effect<void>
+  readonly insertCompany: (company: Company) => Write<void>
   /** Replaces the editable fields (an omitted one is cleared); none if not in this Workspace. */
   readonly updateCompany: (
     workspaceId: WorkspaceId,
     id: CompanyId,
     fields: CompanyInput,
     updatedAt: string
-  ) => Effect.Effect<Option.Option<Company>>
+  ) => Write<Option.Option<Company>>
   /** Returns false if there was no such Company in this Workspace. */
-  readonly deleteCompany: (workspaceId: WorkspaceId, id: CompanyId) => Effect.Effect<boolean>
+  readonly deleteCompany: (workspaceId: WorkspaceId, id: CompanyId) => Write<boolean>
   /** How many records depend on this Company (all zero for an unknown one). */
   readonly countCompanyDependants: (workspaceId: WorkspaceId, id: CompanyId) => Effect.Effect<CompanyDependants>
 
   readonly listContacts: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<Contact>>
   readonly getContact: (workspaceId: WorkspaceId, id: ContactId) => Effect.Effect<Option.Option<Contact>>
   /** Stores a new Contact in its own `workspaceId`. */
-  readonly insertContact: (contact: Contact) => Effect.Effect<void>
+  readonly insertContact: (contact: Contact) => Write<void>
   /** Replaces the editable fields (an omitted one is cleared); none if not in this Workspace. */
   readonly updateContact: (
     workspaceId: WorkspaceId,
     id: ContactId,
     fields: ContactInput,
     updatedAt: string
-  ) => Effect.Effect<Option.Option<Contact>>
+  ) => Write<Option.Option<Contact>>
   /** Returns false if there was no such Contact in this Workspace. */
-  readonly deleteContact: (workspaceId: WorkspaceId, id: ContactId) => Effect.Effect<boolean>
+  readonly deleteContact: (workspaceId: WorkspaceId, id: ContactId) => Write<boolean>
 
   /** The Workspace's Pipeline, ordered by position. */
   readonly listStages: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<Stage>>
@@ -100,23 +103,23 @@ export class Repository extends Context.Service<Repository, {
   readonly listOpportunities: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<Opportunity>>
   readonly getOpportunity: (workspaceId: WorkspaceId, id: OpportunityId) => Effect.Effect<Option.Option<Opportunity>>
   /** Stores a new Opportunity in its own `workspaceId`. */
-  readonly insertOpportunity: (opportunity: Opportunity) => Effect.Effect<void>
+  readonly insertOpportunity: (opportunity: Opportunity) => Write<void>
   /** Replaces the editable fields, keeping the Stage; none if not in this Workspace. */
   readonly updateOpportunity: (
     workspaceId: WorkspaceId,
     id: OpportunityId,
     fields: OpportunityInput,
     updatedAt: string
-  ) => Effect.Effect<Option.Option<Opportunity>>
+  ) => Write<Option.Option<Opportunity>>
   /** Returns false if there was no such Opportunity in this Workspace. */
-  readonly deleteOpportunity: (workspaceId: WorkspaceId, id: OpportunityId) => Effect.Effect<boolean>
+  readonly deleteOpportunity: (workspaceId: WorkspaceId, id: OpportunityId) => Write<boolean>
   /** Sets the Stage and Closed Date (an omitted Closed Date is cleared); none if not in this Workspace. */
   readonly setOpportunityStage: (
     workspaceId: WorkspaceId,
     id: OpportunityId,
     stage: StageChange,
     updatedAt: string
-  ) => Effect.Effect<Option.Option<Opportunity>>
+  ) => Write<Option.Option<Opportunity>>
 
   /** One Opportunity's Stage History, newest first. Entries are never updated; they go with their Opportunity. */
   readonly listStageHistory: (
@@ -124,36 +127,36 @@ export class Repository extends Context.Service<Repository, {
     opportunityId: OpportunityId
   ) => Effect.Effect<ReadonlyArray<StageHistoryEntry>>
   /** Appends an entry in its own `workspaceId`. */
-  readonly insertStageHistoryEntry: (entry: StageHistoryEntry) => Effect.Effect<void>
+  readonly insertStageHistoryEntry: (entry: StageHistoryEntry) => Write<void>
 
   /** The Workspace's Contact Roles, in list order (Stakeholder first). */
   readonly listContactRoles: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<ContactRole>>
   /** Appends a Contact Role to the end of its own `workspaceId`'s list. */
-  readonly insertContactRole: (role: ContactRole) => Effect.Effect<void>
+  readonly insertContactRole: (role: ContactRole) => Write<void>
   /** Renames and/or (de)activates a Contact Role; none if not in this Workspace. */
   readonly updateContactRole: (
     workspaceId: WorkspaceId,
     id: ContactRoleId,
     fields: { readonly name?: string; readonly active?: boolean }
-  ) => Effect.Effect<Option.Option<ContactRole>>
+  ) => Write<Option.Option<ContactRole>>
 
   /** Every Contact link on the Workspace's Opportunities. */
   readonly listOpportunityContacts: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<OpportunityContact>>
   /** Stores a new link in its own `workspaceId`. */
-  readonly insertOpportunityContact: (link: OpportunityContact) => Effect.Effect<void>
+  readonly insertOpportunityContact: (link: OpportunityContact) => Write<void>
   /** Gives a link another Contact Role; none if there is no such link in this Workspace. */
   readonly updateOpportunityContactRole: (
     workspaceId: WorkspaceId,
     opportunityId: OpportunityId,
     contactId: ContactId,
     contactRoleId: ContactRoleId
-  ) => Effect.Effect<Option.Option<OpportunityContact>>
+  ) => Write<Option.Option<OpportunityContact>>
   /** Returns false if there was no such link in this Workspace. */
   readonly deleteOpportunityContact: (
     workspaceId: WorkspaceId,
     opportunityId: OpportunityId,
     contactId: ContactId
-  ) => Effect.Effect<boolean>
+  ) => Write<boolean>
 
   /** The Notes on one record, newest first. Deleting a record deletes its Notes. */
   readonly listNotes: (
@@ -162,7 +165,7 @@ export class Repository extends Context.Service<Repository, {
     parentId: string
   ) => Effect.Effect<ReadonlyArray<Note>>
   /** Stores a new Note in its own `workspaceId`. Notes are never updated or deleted on their own. */
-  readonly insertNote: (note: Note) => Effect.Effect<void>
+  readonly insertNote: (note: Note) => Write<void>
 
   // -- Pipeline configuration. Positions are renumbered on every change, so
   //    Open Stages are 1..n in order and the Closed Stages always follow. --
@@ -170,18 +173,18 @@ export class Repository extends Context.Service<Repository, {
   readonly addOpenStage: (
     workspaceId: WorkspaceId,
     stage: { readonly id: StageId; readonly name: string; readonly winProbability: number }
-  ) => Effect.Effect<Stage>
+  ) => Write<Stage>
   /** Sets a Stage's name and Win Probability; none if not in this Workspace. */
   readonly updateStage: (
     workspaceId: WorkspaceId,
     id: StageId,
     fields: { readonly name: string; readonly winProbability: number }
-  ) => Effect.Effect<Option.Option<Stage>>
+  ) => Write<Option.Option<Stage>>
   /** Puts the Open Stages in this order (the caller passes each exactly once); returns the Pipeline. */
   readonly reorderOpenStages: (
     workspaceId: WorkspaceId,
     openStageIds: ReadonlyArray<StageId>
-  ) => Effect.Effect<ReadonlyArray<Stage>>
+  ) => Write<ReadonlyArray<Stage>>
   /**
    * Removes a Stage in one write. Its Opportunities move to `reassignment.toStageId`
    * (Closed Date set to `closedDate` for a Closed target, cleared for an Open one),
@@ -192,7 +195,7 @@ export class Repository extends Context.Service<Repository, {
     workspaceId: WorkspaceId,
     id: StageId,
     reassignment?: StageReassignment
-  ) => Effect.Effect<boolean>
+  ) => Write<boolean>
 }>()("crm/Repository") {
   /** In-memory implementation (tests). */
   static readonly layerMemory = (initial: Dataset) =>
@@ -208,8 +211,11 @@ export class Repository extends Context.Service<Repository, {
  */
 export interface DatasetStore {
   readonly read: Effect.Effect<Dataset>
-  /** Replaces the Dataset with the second element of `f`'s result and returns the first. */
-  readonly modify: <A>(f: (data: Dataset) => readonly [A, Dataset]) => Effect.Effect<A>
+  /**
+   * Replaces the Dataset with the second element of `f`'s result and returns the first.
+   * If saving fails, the Dataset stays as it was.
+   */
+  readonly modify: <A>(f: (data: Dataset) => readonly [A, Dataset]) => Write<A>
 }
 
 /** Builds the Repository's operations over any DatasetStore. */

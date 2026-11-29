@@ -31,6 +31,7 @@ import {
   Stage,
   StageChange,
   StageHistoryEntry,
+  StorageWriteFailed,
   Unauthorized,
   User,
   UserWithWorkspace,
@@ -75,6 +76,15 @@ export class ActingUser extends HttpApiMiddleware.Service<ActingUser, { provides
   }
 ) {}
 
+/**
+ * Marks a group whose endpoints change stored data: they answer 500
+ * `StorageWriteFailed` when a change can't be saved (nothing is changed then).
+ * The middleware itself does nothing; it only declares the error.
+ */
+export class SavesData extends HttpApiMiddleware.Service<SavesData>()("crm/SavesData", {
+  error: StorageWriteFailed
+}) {}
+
 /** Endpoints that need no acting User. */
 export class PublicGroup extends HttpApiGroup.make("public").add(
   HttpApiEndpoint.get("listUsers", "/users", { success: Schema.Array(UserWithWorkspace) })
@@ -108,6 +118,7 @@ export class CompaniesGroup extends HttpApiGroup.make("companies")
     })
   )
   .middleware(ActingUser)
+  .middleware(SavesData)
 {}
 
 /**
@@ -141,6 +152,7 @@ export class ContactsGroup extends HttpApiGroup.make("contacts")
     })
   )
   .middleware(ActingUser)
+  .middleware(SavesData)
 {}
 
 /** The acting User's Workspace's Pipeline. */
@@ -185,6 +197,7 @@ export class OpportunitiesGroup extends HttpApiGroup.make("opportunities")
     })
   )
   .middleware(ActingUser)
+  .middleware(SavesData)
 {}
 
 /** An Opportunity's Stage History: read only, written by creation and Stage changes. */
@@ -240,6 +253,7 @@ export class OpportunityContactsGroup extends HttpApiGroup.make("opportunityCont
     })
   )
   .middleware(ActingUser)
+  .middleware(SavesData)
 {}
 
 /**
@@ -284,6 +298,7 @@ export class NotesGroup extends HttpApiGroup.make("notes")
     })
   )
   .middleware(ActingUser)
+  .middleware(SavesData)
 {}
 
 /**
@@ -312,6 +327,7 @@ export class WorkspaceSettingsGroup extends HttpApiGroup.make("workspaceSettings
     })
   )
   .middleware(ActingUser)
+  .middleware(SavesData)
 {}
 
 /**
@@ -346,6 +362,7 @@ export class PipelineSettingsGroup extends HttpApiGroup.make("pipelineSettings")
     })
   )
   .middleware(ActingUser)
+  .middleware(SavesData)
 {}
 
 /**
@@ -374,6 +391,7 @@ export class ContactRoleSettingsGroup extends HttpApiGroup.make("contactRoleSett
     })
   )
   .middleware(ActingUser)
+  .middleware(SavesData)
 {}
 
 export class Api extends HttpApi.make("crm")

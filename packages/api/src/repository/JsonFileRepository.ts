@@ -1,7 +1,8 @@
 // JSON-file Repository (the running app, ADR 0002): the Dataset lives in
 // memory and the whole file is rewritten after every change, via a temp file
 // renamed over the target so a crash mid-write can't leave it half written.
-// Single API process only.
+// Memory only takes a change once the file holds it. Single API process only.
+import { StorageWriteFailed } from "@crm/domain"
 import { Effect, Layer, Ref, Schema, Semaphore } from "effect"
 import fs from "node:fs"
 import fsp from "node:fs/promises"
@@ -26,9 +27,12 @@ const layer = (file: string) =>
         read: Ref.get(ref),
         modify: (f) =>
           Effect.gen(function*() {
-            const result = yield* Ref.modify(ref, f)
-            const text = encode(yield* Ref.get(ref))
-            yield* Effect.promise(() => writeAtomic(file, text))
+            const [result, next] = f(yield* Ref.get(ref))
+            yield* Effect.tryPromise({
+              try: () => writeAtomic(file, encode(next)),
+              catch: (cause) => new StorageWriteFailed({ message: `Could not save the data file: ${String(cause)}` })
+            })
+            yield* Ref.set(ref, next)
             return result
           }).pipe(lock.withPermits(1))
       })

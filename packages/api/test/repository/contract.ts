@@ -25,7 +25,7 @@ export const repositoryContract = (
   name: string,
   makeLayer: () => Effect.Effect<Layer.Layer<Repository>, never, Scope.Scope>
 ) => {
-  const withRepository = <A>(f: (repo: Repository["Service"]) => Effect.Effect<A>) =>
+  const withRepository = <A, E>(f: (repo: Repository["Service"]) => Effect.Effect<A, E>) =>
     Effect.gen(function*() {
       const layer = yield* makeLayer()
       return yield* Effect.gen(function*() {

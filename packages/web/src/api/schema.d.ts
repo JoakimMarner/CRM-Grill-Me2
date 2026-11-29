@@ -408,6 +408,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        StorageWriteFailedEncoded: {
+            /** @enum {string} */
+            _tag: "StorageWriteFailed";
+            message: string;
+        };
         UnauthorizedEncoded: {
             /** @enum {string} */
             _tag: "Unauthorized";
@@ -748,6 +753,15 @@ export interface operations {
                     "application/json": components["schemas"]["UnauthorizedEncoded"];
                 };
             };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
+                };
+            };
         };
     };
     "companies.create": {
@@ -779,6 +793,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnauthorizedEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -819,6 +842,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -863,6 +895,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -921,6 +962,15 @@ export interface operations {
                     "application/json": components["schemas"]["CompanyHasDependantsEncoded"];
                 };
             };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
+                };
+            };
         };
     };
     "contacts.list": {
@@ -948,6 +998,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnauthorizedEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -992,6 +1051,15 @@ export interface operations {
                     "application/json": components["schemas"]["NotFoundEncoded"];
                 };
             };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
+                };
+            };
         };
     };
     "contacts.listForCompany": {
@@ -1032,6 +1100,15 @@ export interface operations {
                     "application/json": components["schemas"]["NotFoundEncoded"];
                 };
             };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
+                };
+            };
         };
     };
     "contacts.get": {
@@ -1070,6 +1147,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -1114,6 +1200,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -1161,6 +1256,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -1243,6 +1347,15 @@ export interface operations {
                     "application/json": components["schemas"]["StageNameTakenEncoded"];
                 };
             };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
+                };
+            };
         };
     };
     "opportunities.list": {
@@ -1270,6 +1383,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnauthorizedEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -1314,6 +1436,15 @@ export interface operations {
                     "application/json": components["schemas"]["NotFoundEncoded"];
                 };
             };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
+                };
+            };
         };
     };
     "opportunities.get": {
@@ -1352,6 +1483,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -1396,6 +1536,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -1443,6 +1592,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -1496,6 +1654,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -1578,6 +1745,15 @@ export interface operations {
                     "application/json": components["schemas"]["ContactRoleNameTakenEncoded"];
                 };
             };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
+                };
+            };
         };
     };
     "opportunityContacts.listForOpportunity": {
@@ -1616,6 +1792,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -1669,6 +1854,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContactNotAtCompanyEncoded"] | components["schemas"]["ContactAlreadyLinkedEncoded"] | components["schemas"]["ContactRoleInactiveEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -1725,6 +1919,15 @@ export interface operations {
                     "application/json": components["schemas"]["ContactRoleInactiveEncoded"];
                 };
             };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
+                };
+            };
         };
     };
     "opportunityContacts.unlink": {
@@ -1762,6 +1965,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -1802,6 +2014,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -1884,6 +2105,15 @@ export interface operations {
                     "application/json": components["schemas"]["NotFoundEncoded"];
                 };
             };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
+                };
+            };
         };
     };
     "notes.createForCompany": {
@@ -1928,6 +2158,15 @@ export interface operations {
                     "application/json": components["schemas"]["NotFoundEncoded"];
                 };
             };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
+                };
+            };
         };
     };
     "notes.listForContact": {
@@ -1966,6 +2205,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -2012,6 +2260,15 @@ export interface operations {
                     "application/json": components["schemas"]["NotFoundEncoded"];
                 };
             };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
+                };
+            };
         };
     };
     "notes.listForOpportunity": {
@@ -2050,6 +2307,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -2094,6 +2360,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -2178,6 +2453,15 @@ export interface operations {
                     "application/json": components["schemas"]["ForbiddenEncoded"];
                 };
             };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
+                };
+            };
         };
     };
     "pipelineSettings.reorder": {
@@ -2227,6 +2511,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StageOrderMismatchEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -2291,6 +2584,15 @@ export interface operations {
                     "application/json": components["schemas"]["StageNameTakenEncoded"] | components["schemas"]["ClosedStageProbabilityFixedEncoded"];
                 };
             };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
+                };
+            };
         };
     };
     "pipelineSettings.remove": {
@@ -2347,6 +2649,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClosedStageNotRemovableEncoded"] | components["schemas"]["LastOpenStageEncoded"] | components["schemas"]["TargetStageRequiredEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };
@@ -2411,6 +2722,15 @@ export interface operations {
                     "application/json": components["schemas"]["ContactRoleNameTakenEncoded"];
                 };
             };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
+                };
+            };
         };
     };
     "contactRoleSettings.setActive": {
@@ -2471,6 +2791,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StakeholderNotDeactivatableEncoded"];
+                };
+            };
+            /** @description StorageWriteFailed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageWriteFailedEncoded"];
                 };
             };
         };

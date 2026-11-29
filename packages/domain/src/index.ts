@@ -61,6 +61,13 @@ export class NotFound extends Schema.TaggedError<NotFound>()(
   { httpApiStatus: 404 }
 ) {}
 
+/** A change could not be saved; nothing was changed. */
+export class StorageWriteFailed extends Schema.TaggedError<StorageWriteFailed>()(
+  "StorageWriteFailed",
+  { message: Schema.String },
+  { httpApiStatus: 500 }
+) {}
+
 // ---- Sales ----
 
 export const CompanyId = Schema.String.pipe(Schema.brand("CompanyId"))

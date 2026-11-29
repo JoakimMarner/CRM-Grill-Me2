@@ -46,7 +46,7 @@ const appliedOn = [new Date("2026-03-15T12:00:00Z"), new Date("2031-07-01T08:30:
 for (const [name, layerOn] of implementations) {
   for (const now of appliedOn) {
     const today = now.toISOString().slice(0, 10)
-    const run = <A>(f: (repo: Repository["Service"]) => Effect.Effect<A>) =>
+    const run = <A, E>(f: (repo: Repository["Service"]) => Effect.Effect<A, E>) =>
       Effect.gen(function*() {
         return yield* f(yield* Repository)
       }).pipe(Effect.provide(layerOn(now)))

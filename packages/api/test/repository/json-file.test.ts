@@ -24,7 +24,7 @@ const seededDataFile = Effect.acquireRelease(
 )
 
 /** Runs `f` against a JSON-file Repository started on `file`, as a fresh API process would. */
-const withRepositoryOn = <A>(file: string, f: (repo: Repository["Service"]) => Effect.Effect<A>) =>
+const withRepositoryOn = <A, E>(file: string, f: (repo: Repository["Service"]) => Effect.Effect<A, E>) =>
   Effect.gen(function*() {
     return yield* f(yield* Repository)
   }).pipe(Effect.provide(JsonFileRepository.layer(file)))
@@ -75,6 +75,20 @@ describe("JSON-file Repository", () => {
       const onDisk = readFileJson(file)
       assert.include(names, onDisk.workspaces.find((w: any) => w.id === nordlicht).name)
       assert.deepStrictEqual(fs.readdirSync(path.dirname(file)), ["data.json"])
+    }))
+
+  it.effect("fails a change with a typed error when the file can't be written, keeping the old data", () =>
+    Effect.gen(function*() {
+      const file = yield* seededDataFile
+      yield* withRepositoryOn(file, (repo) =>
+        Effect.gen(function*() {
+          // The data file's directory disappears under the running API.
+          fs.rmSync(path.dirname(file), { recursive: true, force: true })
+
+          const error = yield* Effect.flip(repo.updateWorkspace(nordlicht, { name: "Lost change" }))
+          assert.strictEqual(error._tag, "StorageWriteFailed")
+          assert.strictEqual(Option.getOrThrow(yield* repo.getWorkspace(nordlicht)).name, "Nordlicht GmbH")
+        }))
     }))
 
   it.effect("ignores and removes a temp file left by a write that was cut short", () =>

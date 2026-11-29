@@ -4,7 +4,7 @@
 import { Layer } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { ActingUserLive } from "./ActingUserLive.ts"
-import { Api } from "./Api.ts"
+import { Api, SavesData } from "./Api.ts"
 import { CompaniesHandlers } from "./handlers/CompaniesHandlers.ts"
 import { ContactRoleSettingsHandlers } from "./handlers/ContactRoleSettingsHandlers.ts"
 import { ContactRolesHandlers } from "./handlers/ContactRolesHandlers.ts"
@@ -26,5 +26,7 @@ export const ApiLive = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.js
   Layer.provide([WorkspaceSettingsHandlers, PipelineSettingsHandlers]),
   Layer.provide([PublicHandlers, SessionHandlers, CompaniesHandlers, ContactsHandlers, StagesHandlers, OpportunitiesHandlers, NotesHandlers]),
   Layer.provide([ContactRolesHandlers, ContactRoleSettingsHandlers, OpportunityContactsHandlers]),
-  Layer.provide(ActingUserLive)
+  Layer.provide(ActingUserLive),
+  // Declares StorageWriteFailed only; the Repository's typed failure passes straight through.
+  Layer.provide(Layer.succeed(SavesData, (httpEffect) => httpEffect))
 )
