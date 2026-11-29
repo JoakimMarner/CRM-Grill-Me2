@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
+import { API_PORT } from "./support/ports.ts"
 import { signIn } from "./support/session.ts"
 
 const opportunityRows = (page: Page) =>
@@ -91,6 +92,33 @@ test("the Opportunity list filters by Owner and Stage, and sorts by Amount", asy
   await choose(page, "Filter by Stage", "Negotiate")
   await expect(opportunityRows(page)).toHaveCount(1)
   await expect(opportunityRows(page)).toContainText("Solent charter platform")
+})
+
+test.describe("in a time zone where the local date is a day ahead of UTC", () => {
+  test.use({ timezoneId: "Pacific/Kiritimati" }) // UTC+14
+
+  test("Overdue uses the UTC calendar date, like the API", async ({ page, request }) => {
+    // 20:00 UTC on 15 June is already 16 June in Kiritimati.
+    await page.clock.setFixedTime(new Date("2030-06-15T20:00:00Z"))
+    const tag = Date.now()
+    const create = async (name: string, expectedCloseDate: string) => {
+      const res = await request.post(`http://127.0.0.1:${API_PORT}/api/opportunities`, {
+        headers: { "x-user-id": "u-tom" },
+        data: { name, amount: 100, expectedCloseDate, stageId: "st-ws-harbour-qualify", companyId: "co-hp-dover-freight" }
+      })
+      expect(res.status()).toBe(201)
+    }
+    await create(`Due today UTC ${tag}`, "2030-06-15")
+    await create(`Due yesterday UTC ${tag}`, "2030-06-14")
+
+    await page.goto("/")
+    await signIn(page, "Tom Reid")
+    await goToOpportunities(page)
+    await page.getByLabel("Search Opportunities").fill(String(tag))
+    await expect(opportunityRows(page)).toHaveCount(2)
+    await expect(opportunityRows(page).filter({ hasText: "Due yesterday UTC" })).toContainText("Overdue")
+    await expect(opportunityRows(page).filter({ hasText: "Due today UTC" })).not.toContainText("Overdue")
+  })
 })
 
 test("delete is offered only to the Creator, and removes the Opportunity", async ({ page }) => {
