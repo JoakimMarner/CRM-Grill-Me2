@@ -356,6 +356,29 @@ export const repositoryContract = (
         })
       ))
 
+    it.effect("appends and updates a Contact Role, only within its Workspace", () =>
+      withRepository((repo) =>
+        Effect.gen(function*() {
+          const role = {
+            id: ContactRoleId.make("cr-test-procurement"),
+            workspaceId: harbour,
+            name: "Procurement",
+            active: true,
+            isDefault: false
+          }
+          yield* repo.insertContactRole(role)
+          assert.deepStrictEqual((yield* repo.listContactRoles(harbour)).at(-1), role)
+          assert.notDeepInclude(yield* repo.listContactRoles(nordlicht), role)
+
+          assert.isTrue(Option.isNone(yield* repo.updateContactRole(nordlicht, role.id, { active: false })))
+          const renamed = yield* repo.updateContactRole(harbour, role.id, { name: "Purchasing" })
+          assert.deepStrictEqual(Option.getOrThrow(renamed), { ...role, name: "Purchasing" })
+          const inactive = yield* repo.updateContactRole(harbour, role.id, { active: false })
+          assert.deepStrictEqual(Option.getOrThrow(inactive), { ...role, name: "Purchasing", active: false })
+          assert.deepStrictEqual((yield* repo.listContactRoles(harbour)).at(-1), Option.getOrThrow(inactive))
+        })
+      ))
+
     it.effect("inserts, re-roles and deletes a Contact link, only within its Workspace", () =>
       withRepository((repo) =>
         Effect.gen(function*() {

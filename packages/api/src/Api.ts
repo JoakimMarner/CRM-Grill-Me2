@@ -11,6 +11,12 @@ import {
   ContactAlreadyLinked,
   ContactNotAtCompany,
   ContactRole,
+  ContactRoleActivation,
+  ContactRoleId,
+  ContactRoleInactive,
+  ContactRoleInput,
+  ContactRoleNameTaken,
+  StakeholderNotDeactivatable,
   Forbidden,
   LinkContact,
   NewOpportunity,
@@ -213,13 +219,13 @@ export class OpportunityContactsGroup extends HttpApiGroup.make("opportunityCont
       params: { id: OpportunityId },
       payload: LinkContact,
       success: OpportunityContact.pipe(HttpApiSchema.status(201)),
-      error: [NotFound, ContactNotAtCompany, ContactAlreadyLinked]
+      error: [NotFound, ContactNotAtCompany, ContactAlreadyLinked, ContactRoleInactive]
     }),
     HttpApiEndpoint.put("setRole", "/opportunities/:id/contacts/:contactId", {
       params: { id: OpportunityId, contactId: ContactId },
       payload: SetContactRole,
       success: OpportunityContact,
-      error: NotFound
+      error: [NotFound, ContactRoleInactive]
     }),
     HttpApiEndpoint.delete("unlink", "/opportunities/:id/contacts/:contactId", {
       params: { id: OpportunityId, contactId: ContactId },
@@ -340,6 +346,34 @@ export class PipelineSettingsGroup extends HttpApiGroup.make("pipelineSettings")
   .middleware(ActingUser)
 {}
 
+/**
+ * Contact Role configuration: Admin only, else 403 (checked before anything else).
+ * Roles are added, renamed, deactivated and reactivated, never deleted.
+ * Listing stays `GET /contact-roles` in the `contactRoles` group.
+ */
+export class ContactRoleSettingsGroup extends HttpApiGroup.make("contactRoleSettings")
+  .add(
+    HttpApiEndpoint.post("create", "/contact-roles", {
+      payload: ContactRoleInput,
+      success: ContactRole.pipe(HttpApiSchema.status(201)),
+      error: [Forbidden, ContactRoleNameTaken]
+    }),
+    HttpApiEndpoint.put("rename", "/contact-roles/:id", {
+      params: { id: ContactRoleId },
+      payload: ContactRoleInput,
+      success: ContactRole,
+      error: [Forbidden, NotFound, ContactRoleNameTaken]
+    }),
+    HttpApiEndpoint.put("setActive", "/contact-roles/:id/active", {
+      params: { id: ContactRoleId },
+      payload: ContactRoleActivation,
+      success: ContactRole,
+      error: [Forbidden, NotFound, StakeholderNotDeactivatable]
+    })
+  )
+  .middleware(ActingUser)
+{}
+
 export class Api extends HttpApi.make("crm")
   .add(PublicGroup)
   .add(SessionGroup)
@@ -354,6 +388,7 @@ export class Api extends HttpApi.make("crm")
   .add(ForecastGroup)
   .add(WorkspaceSettingsGroup)
   .add(PipelineSettingsGroup)
+  .add(ContactRoleSettingsGroup)
   .prefix("/api")
   .annotateMerge(OpenApi.annotations({ title: "CRM API", version: "0.0.1" }))
 {}

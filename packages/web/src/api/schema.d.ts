@@ -189,7 +189,7 @@ export interface paths {
         };
         get: operations["contactRoles.list"];
         put?: never;
-        post?: never;
+        post: operations["contactRoleSettings.create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -372,6 +372,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/contact-roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["contactRoleSettings.rename"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contact-roles/{id}/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["contactRoleSettings.setActive"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -380,6 +412,40 @@ export interface components {
             /** @enum {string} */
             _tag: "Unauthorized";
             message: string;
+        };
+        StakeholderNotDeactivatableEncoded: {
+            /** @enum {string} */
+            _tag: "StakeholderNotDeactivatable";
+            contactRoleId: string;
+        };
+        NotFoundEncoded: {
+            /** @enum {string} */
+            _tag: "NotFound";
+            entity: string;
+            id: string;
+        };
+        ForbiddenEncoded: {
+            /** @enum {string} */
+            _tag: "Forbidden";
+            message: string;
+        };
+        ContactRole: {
+            id: string;
+            workspaceId: string;
+            name: string;
+            active: boolean;
+            isDefault: boolean;
+        };
+        ContactRoleActivation: {
+            active: boolean;
+        };
+        ContactRoleNameTakenEncoded: {
+            /** @enum {string} */
+            _tag: "ContactRoleNameTaken";
+            name: string;
+        };
+        ContactRoleInput: {
+            name: string;
         };
         TargetStageRequiredEncoded: {
             /** @enum {string} */
@@ -396,17 +462,6 @@ export interface components {
             /** @enum {string} */
             _tag: "ClosedStageNotRemovable";
             stageId: string;
-        };
-        NotFoundEncoded: {
-            /** @enum {string} */
-            _tag: "NotFound";
-            entity: string;
-            id: string;
-        };
-        ForbiddenEncoded: {
-            /** @enum {string} */
-            _tag: "Forbidden";
-            message: string;
         };
         ClosedStageProbabilityFixedEncoded: {
             /** @enum {string} */
@@ -487,6 +542,11 @@ export interface components {
             contactId: string;
             contactRoleId: string;
         };
+        ContactRoleInactiveEncoded: {
+            /** @enum {string} */
+            _tag: "ContactRoleInactive";
+            contactRoleId: string;
+        };
         SetContactRole: {
             contactRoleId: string;
         };
@@ -505,13 +565,6 @@ export interface components {
         LinkContact: {
             contactId: string;
             contactRoleId?: string;
-        };
-        ContactRole: {
-            id: string;
-            workspaceId: string;
-            name: string;
-            active: boolean;
-            isDefault: boolean;
         };
         Opportunity: {
             id: string;
@@ -1462,6 +1515,57 @@ export interface operations {
             };
         };
     };
+    "contactRoleSettings.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactRoleInput"];
+            };
+        };
+        responses: {
+            /** @description ContactRole */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactRole"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnauthorizedEncoded"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForbiddenEncoded"];
+                };
+            };
+            /** @description ContactRoleNameTaken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactRoleNameTakenEncoded"];
+                };
+            };
+        };
+    };
     "opportunityContacts.listForOpportunity": {
         parameters: {
             query?: never;
@@ -1544,13 +1648,13 @@ export interface operations {
                     "application/json": components["schemas"]["NotFoundEncoded"];
                 };
             };
-            /** @description ContactNotAtCompany | ContactAlreadyLinked */
+            /** @description ContactNotAtCompany | ContactAlreadyLinked | ContactRoleInactive */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactNotAtCompanyEncoded"] | components["schemas"]["ContactAlreadyLinkedEncoded"];
+                    "application/json": components["schemas"]["ContactNotAtCompanyEncoded"] | components["schemas"]["ContactAlreadyLinkedEncoded"] | components["schemas"]["ContactRoleInactiveEncoded"];
                 };
             };
         };
@@ -1596,6 +1700,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description ContactRoleInactive */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactRoleInactiveEncoded"];
                 };
             };
         };
@@ -2211,6 +2324,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClosedStageNotRemovableEncoded"] | components["schemas"]["LastOpenStageEncoded"] | components["schemas"]["TargetStageRequiredEncoded"];
+                };
+            };
+        };
+    };
+    "contactRoleSettings.rename": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactRoleInput"];
+            };
+        };
+        responses: {
+            /** @description ContactRole */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactRole"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnauthorizedEncoded"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForbiddenEncoded"];
+                };
+            };
+            /** @description NotFound */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description ContactRoleNameTaken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactRoleNameTakenEncoded"];
+                };
+            };
+        };
+    };
+    "contactRoleSettings.setActive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactRoleActivation"];
+            };
+        };
+        responses: {
+            /** @description ContactRole */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactRole"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnauthorizedEncoded"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForbiddenEncoded"];
+                };
+            };
+            /** @description NotFound */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StakeholderNotDeactivatable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StakeholderNotDeactivatableEncoded"];
                 };
             };
         };

@@ -128,6 +128,14 @@ export class Repository extends Context.Service<Repository, {
 
   /** The Workspace's Contact Roles, in list order (Stakeholder first). */
   readonly listContactRoles: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<ContactRole>>
+  /** Appends a Contact Role to the end of its own `workspaceId`'s list. */
+  readonly insertContactRole: (role: ContactRole) => Effect.Effect<void>
+  /** Renames and/or (de)activates a Contact Role; none if not in this Workspace. */
+  readonly updateContactRole: (
+    workspaceId: WorkspaceId,
+    id: ContactRoleId,
+    fields: { readonly name?: string; readonly active?: boolean }
+  ) => Effect.Effect<Option.Option<ContactRole>>
 
   /** Every Contact link on the Workspace's Opportunities. */
   readonly listOpportunityContacts: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<OpportunityContact>>
@@ -343,6 +351,15 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
       store.modify((data) => [undefined, { ...data, stageHistory: [...data.stageHistory, entry] }]),
 
     listContactRoles: (workspaceId) => query((data) => data.contactRoles.filter((r) => r.workspaceId === workspaceId)),
+    insertContactRole: (role) =>
+      store.modify((data) => [undefined, { ...data, contactRoles: [...data.contactRoles, role] }]),
+    updateContactRole: (workspaceId, id, fields) =>
+      store.modify((data) => {
+        const current = data.contactRoles.find((r) => r.workspaceId === workspaceId && r.id === id)
+        if (current === undefined) return [Option.none(), data]
+        const updated: ContactRole = { ...current, ...fields }
+        return [Option.some(updated), { ...data, contactRoles: data.contactRoles.map((r) => (r === current ? updated : r)) }]
+      }),
 
     listOpportunityContacts: (workspaceId) =>
       query((data) => data.opportunityContacts.filter((l) => l.workspaceId === workspaceId)),

@@ -6,6 +6,7 @@ import { HttpApiBuilder } from "effect/http-api"
 import { ActingUserLive } from "./ActingUserLive.ts"
 import { Api } from "./Api.ts"
 import { CompaniesHandlers } from "./handlers/CompaniesHandlers.ts"
+import { ContactRoleSettingsHandlers } from "./handlers/ContactRoleSettingsHandlers.ts"
 import { ContactRolesHandlers } from "./handlers/ContactRolesHandlers.ts"
 import { ContactsHandlers } from "./handlers/ContactsHandlers.ts"
 import { NotesHandlers } from "./handlers/NotesHandlers.ts"
@@ -24,6 +25,6 @@ export const ApiLive = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.js
   Layer.provide(ForecastHandlers),
   Layer.provide([WorkspaceSettingsHandlers, PipelineSettingsHandlers]),
   Layer.provide([PublicHandlers, SessionHandlers, CompaniesHandlers, ContactsHandlers, StagesHandlers, OpportunitiesHandlers, NotesHandlers]),
-  Layer.provide([ContactRolesHandlers, OpportunityContactsHandlers]),
+  Layer.provide([ContactRolesHandlers, ContactRoleSettingsHandlers, OpportunityContactsHandlers]),
   Layer.provide(ActingUserLive)
 )

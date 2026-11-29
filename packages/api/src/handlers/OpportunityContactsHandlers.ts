@@ -2,6 +2,7 @@ import {
   ContactAlreadyLinked,
   ContactNotAtCompany,
   type ContactRoleId,
+  ContactRoleInactive,
   NotFound,
   type OpportunityId,
   type WorkspaceId
@@ -31,12 +32,16 @@ export const OpportunityContactsHandlers = HttpApiBuilder.group(
       Effect.map(repo.listOpportunityContacts(workspaceId), (links) =>
         links.filter((l) => l.opportunityId === opportunityId))
 
-    /** The given Contact Role of the Workspace (404 if unknown), or the default (Stakeholder). */
+    /**
+     * The Contact Role to assign: the given one of the Workspace (404 if unknown,
+     * 409 if inactive), or the default (Stakeholder, always active).
+     */
     const requireRole = (workspaceId: WorkspaceId, id: ContactRoleId | undefined) =>
       Effect.gen(function*() {
         const roles = yield* repo.listContactRoles(workspaceId)
         const role = id === undefined ? roles.find((r) => r.isDefault) : roles.find((r) => r.id === id)
         if (role === undefined) return yield* new NotFound({ entity: "ContactRole", id: id ?? "default" })
+        if (!role.active) return yield* new ContactRoleInactive({ contactRoleId: role.id })
         return role
       })
 

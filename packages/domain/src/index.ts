@@ -308,6 +308,42 @@ export class ContactAlreadyLinked extends Schema.TaggedError<ContactAlreadyLinke
   { httpApiStatus: 409 }
 ) {}
 
+/** An Inactive Contact Role can't be newly assigned; links that carry it keep it until changed. */
+export class ContactRoleInactive extends Schema.TaggedError<ContactRoleInactive>()(
+  "ContactRoleInactive",
+  { contactRoleId: ContactRoleId },
+  { httpApiStatus: 409 }
+) {}
+
+// ---- Contact Role configuration (Admin) ----
+
+/** Add and rename payload. */
+export const ContactRoleInput = Schema.Struct({
+  /** Required, unique within the Workspace across active and inactive roles (ignoring case and surrounding spaces). */
+  name: Schema.NonEmptyString.check(Schema.isPattern(/\S/))
+}).annotate({ identifier: "ContactRoleInput" })
+export type ContactRoleInput = typeof ContactRoleInput.Type
+
+/** Deactivate (`false`) or reactivate (`true`) payload. */
+export const ContactRoleActivation = Schema.Struct({ active: Schema.Boolean }).annotate({
+  identifier: "ContactRoleActivation"
+})
+export type ContactRoleActivation = typeof ContactRoleActivation.Type
+
+/** Contact Role names are unique within the Workspace, active or not. */
+export class ContactRoleNameTaken extends Schema.TaggedError<ContactRoleNameTaken>()(
+  "ContactRoleNameTaken",
+  { name: Schema.String },
+  { httpApiStatus: 409 }
+) {}
+
+/** Stakeholder, the default Contact Role, is always active. */
+export class StakeholderNotDeactivatable extends Schema.TaggedError<StakeholderNotDeactivatable>()(
+  "StakeholderNotDeactivatable",
+  { contactRoleId: ContactRoleId },
+  { httpApiStatus: 409 }
+) {}
+
 // ---- Notes ----
 
 export const NoteId = Schema.String.pipe(Schema.brand("NoteId"))

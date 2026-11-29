@@ -278,3 +278,62 @@ describe("contacts on opportunities", () => {
       assert.strictEqual((yield* api.get(`/api/contacts/${EMMA}/opportunities`)).status, 401)
     }))
 })
+
+describe("Inactive Contact Roles on links", () => {
+  const deactivate = (api: TestApi, id: string) =>
+    Effect.map(
+      api.request("PUT", `/api/contact-roles/${id}/active`, { as: "u-oliver", body: { active: false } }),
+      (res) => assert.strictEqual(res.status, 200, JSON.stringify(res.body))
+    )
+  const setRole = (api: TestApi, opportunityId: string, contactId: string, contactRoleId: string) =>
+    api.request("PUT", `/api/opportunities/${opportunityId}/contacts/${contactId}`, {
+      as: "u-tom",
+      body: { contactRoleId }
+    })
+
+  it.effect("refuses with 409 to link a Contact in an Inactive Contact Role, linking nothing", () =>
+    Effect.gen(function*() {
+      const api = yield* Harness.make()
+      const opportunityId = yield* createOpportunity(api)
+      yield* deactivate(api, CHAMPION)
+
+      const res = yield* link(api, opportunityId, { contactId: JAMES, contactRoleId: CHAMPION })
+      assert.strictEqual(res.status, 409, JSON.stringify(res.body))
+      assert.deepStrictEqual(res.body, { _tag: "ContactRoleInactive", contactRoleId: CHAMPION })
+      assert.deepStrictEqual(yield* rolesOn(api, opportunityId), {})
+    }))
+
+  it.effect("refuses with 409 to give a link an Inactive Contact Role, keeping its role", () =>
+    Effect.gen(function*() {
+      const api = yield* Harness.make()
+      const opportunityId = yield* createOpportunity(api)
+      assert.strictEqual((yield* link(api, opportunityId, { contactId: JAMES })).status, 201)
+      yield* deactivate(api, END_USER)
+
+      const res = yield* setRole(api, opportunityId, JAMES, END_USER)
+      assert.strictEqual(res.status, 409, JSON.stringify(res.body))
+      assert.deepStrictEqual(res.body, { _tag: "ContactRoleInactive", contactRoleId: END_USER })
+      assert.deepStrictEqual(yield* rolesOn(api, opportunityId), { [JAMES]: STAKEHOLDER })
+    }))
+
+  it.effect("keeps an Inactive Contact Role on existing links until changed, and allows it again once reactivated", () =>
+    Effect.gen(function*() {
+      const api = yield* Harness.make()
+      const opportunityId = yield* createOpportunity(api)
+      assert.strictEqual((yield* link(api, opportunityId, { contactId: JAMES, contactRoleId: CHAMPION })).status, 201)
+      assert.strictEqual((yield* link(api, opportunityId, { contactId: SOPHIE, contactRoleId: CHAMPION })).status, 201)
+      yield* deactivate(api, CHAMPION)
+
+      assert.deepStrictEqual(yield* rolesOn(api, opportunityId), { [JAMES]: CHAMPION, [SOPHIE]: CHAMPION })
+      assert.strictEqual((yield* setRole(api, opportunityId, JAMES, END_USER)).status, 200)
+      assert.deepStrictEqual(yield* rolesOn(api, opportunityId), { [JAMES]: END_USER, [SOPHIE]: CHAMPION })
+      assert.strictEqual((yield* setRole(api, opportunityId, JAMES, CHAMPION)).status, 409)
+
+      const reactivated = yield* api.request("PUT", `/api/contact-roles/${CHAMPION}/active`, {
+        as: "u-oliver",
+        body: { active: true }
+      })
+      assert.strictEqual(reactivated.status, 200)
+      assert.strictEqual((yield* setRole(api, opportunityId, JAMES, CHAMPION)).status, 200)
+    }))
+})
