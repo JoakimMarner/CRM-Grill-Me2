@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { ApiError, getActingUser, type Schemas, setActingUser } from '@/api/client'
 import { useMe } from '@/api/queries'
 import { AppHeader } from '@/components/AppHeader'
+import { BoardPage } from '@/pages/BoardPage'
 import { CompaniesPage } from '@/pages/CompaniesPage'
 import { EditCompanyPage, NewCompanyPage } from '@/pages/CompanyFormPage'
 import { CompanyPage } from '@/pages/CompanyPage'
@@ -84,6 +85,8 @@ function Page({ route, user, workspace }: { route: Route; user: Schemas['User'];
       return <OpportunityPage key={route.id} id={route.id} user={user} workspace={workspace} />
     case 'editOpportunity':
       return <EditOpportunityPage key={route.id} id={route.id} workspace={workspace} />
+    case 'board':
+      return <BoardPage workspace={workspace} />
     case 'forecast':
       return <ForecastPage workspace={workspace} />
     case 'settings':
