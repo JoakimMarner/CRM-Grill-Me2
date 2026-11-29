@@ -2,6 +2,7 @@ import { mayDelete } from '@crm/domain/access'
 import { ApiError, type Schemas } from '@/api/client'
 import { useCompanies, useDeleteOpportunity, useOpportunity, useStages, useWorkspaceUsers } from '@/api/queries'
 import { OverdueBadge } from '@/components/Overdue'
+import { NotesTimeline } from '@/components/NotesTimeline'
 import { Button } from '@/components/ui/button'
 import { formatAmount } from '@/lib/money'
 import { href, navigate } from '@/router'
@@ -72,6 +73,7 @@ export function OpportunityPage({ id, user, workspace }: Props) {
         <dd>{nameOf(o.ownerId)}</dd>
       </dl>
       {nameOf(o.createdBy) && <p className="text-sm text-muted-foreground">Created by {nameOf(o.createdBy)}</p>}
+      <NotesTimeline parentType="opportunity" parentId={id} workspaceId={workspace.id} />
     </section>
   )
 }
