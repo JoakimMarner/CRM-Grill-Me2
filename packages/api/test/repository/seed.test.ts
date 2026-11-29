@@ -139,7 +139,13 @@ for (const [name, layerOn] of implementations) {
                   `${l.opportunityId} / ${l.contactId}`
                 )
                 assert.include(roles, l.contactRoleId)
+                // Linked once both the Opportunity and the Contact existed, and before now.
+                assertOrdered(l.createdAt, ">=", opportunities.get(l.opportunityId)!.createdAt, l.id)
+                assertOrdered(l.createdAt, ">=", contacts.get(l.contactId)!.createdAt, l.id)
+                assertOrdered(l.createdAt, "<", now.toISOString(), l.id)
+                assert.strictEqual(l.updatedAt, l.createdAt, l.id)
               }
+              assert.strictEqual(new Set(links.map((l) => l.id)).size, links.length, `${ws}: link ids unique`)
               assert.sameMembers([...new Set(links.map((l) => l.contactRoleId))], roles, `${ws}: roles used`)
               assert.isAtLeast(new Set(links.map((l) => l.opportunityId)).size, 20, `${ws}: linked Opportunities`)
             }

@@ -42,7 +42,7 @@ export const PipelineSettingsHandlers = HttpApiBuilder.group(
             id: StageId.make(`st-${randomUUID()}`),
             name: payload.name.trim(),
             winProbability: payload.winProbability
-          })
+          }, yield* nowIso)
         }),
 
       update: ({ params, payload }) =>
@@ -58,7 +58,7 @@ export const PipelineSettingsHandlers = HttpApiBuilder.group(
           const updated = yield* repo.updateStage(user.workspaceId, stage.id, {
             name: payload.name.trim(),
             winProbability: payload.winProbability
-          })
+          }, yield* nowIso)
           return yield* Effect.orDie(Effect.fromOption(updated))
         }),
 
@@ -70,7 +70,7 @@ export const PipelineSettingsHandlers = HttpApiBuilder.group(
           if (given.length !== openIds.length || new Set(given).size !== given.length || !given.every((id) => openIds.includes(id))) {
             return yield* new StageOrderMismatch({ openStageIds: openIds })
           }
-          return yield* repo.reorderOpenStages(user.workspaceId, given)
+          return yield* repo.reorderOpenStages(user.workspaceId, given, yield* nowIso)
         }),
 
       remove: ({ params, query }) =>
@@ -96,11 +96,11 @@ export const PipelineSettingsHandlers = HttpApiBuilder.group(
           yield* repo.removeStage(
             user.workspaceId,
             stage.id,
+            yield* nowIso,
             query.targetStageId === undefined ? undefined : {
               toStageId: query.targetStageId,
               closedDate: yield* today,
-              changedBy: user.id,
-              changedAt: yield* nowIso
+              changedBy: user.id
             }
           )
         })

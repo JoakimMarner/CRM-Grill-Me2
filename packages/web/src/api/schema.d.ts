@@ -440,6 +440,8 @@ export interface components {
             name: string;
             active: boolean;
             isDefault: boolean;
+            createdAt: string;
+            updatedAt: string;
         };
         ContactRoleActivation: {
             active: boolean;
@@ -487,6 +489,8 @@ export interface components {
             winProbability: number;
             /** @enum {string} */
             kind: "open" | "won" | "lost" | "cancelled";
+            createdAt: string;
+            updatedAt: string;
         };
         StageInput: {
             name: string;
@@ -504,6 +508,8 @@ export interface components {
             id: string;
             name: string;
             currency: string;
+            createdAt: string;
+            updatedAt: string;
         };
         WorkspaceInput: {
             name: string;
@@ -542,10 +548,13 @@ export interface components {
             changedBy: string;
         };
         OpportunityContact: {
+            id: string;
             workspaceId: string;
             opportunityId: string;
             contactId: string;
             contactRoleId: string;
+            createdAt: string;
+            updatedAt: string;
         };
         ContactRoleInactiveEncoded: {
             /** @enum {string} */
@@ -667,6 +676,8 @@ export interface components {
             name: string;
             workspaceId: string;
             isAdmin: boolean;
+            createdAt: string;
+            updatedAt: string;
         };
     };
     responses: never;

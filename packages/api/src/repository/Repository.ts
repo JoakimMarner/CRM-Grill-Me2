@@ -42,13 +42,12 @@ export interface WorkspaceChanges {
   readonly currency?: CurrencyCode
 }
 
-/** Where a removed Stage's Opportunities go, and who moved them when. */
+/** Where a removed Stage's Opportunities go, and who moved them. */
 export interface StageReassignment {
   readonly toStageId: StageId
   /** Used when the target is a Closed Stage. */
   readonly closedDate: CalendarDate
   readonly changedBy: UserId
-  readonly changedAt: string
 }
 
 export class Repository extends Context.Service<Repository, {
@@ -63,7 +62,8 @@ export class Repository extends Context.Service<Repository, {
   /** Returns the updated Workspace, or none if it doesn't exist. */
   readonly updateWorkspace: (
     workspaceId: WorkspaceId,
-    changes: WorkspaceChanges
+    changes: WorkspaceChanges,
+    updatedAt: string
   ) => Write<Option.Option<Workspace>>
   readonly listUsers: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<User>>
 
@@ -137,7 +137,8 @@ export class Repository extends Context.Service<Repository, {
   readonly updateContactRole: (
     workspaceId: WorkspaceId,
     id: ContactRoleId,
-    fields: { readonly name?: string; readonly active?: boolean }
+    fields: { readonly name?: string; readonly active?: boolean },
+    updatedAt: string
   ) => Write<Option.Option<ContactRole>>
 
   /** Every Contact link on the Workspace's Opportunities. */
@@ -149,7 +150,8 @@ export class Repository extends Context.Service<Repository, {
     workspaceId: WorkspaceId,
     opportunityId: OpportunityId,
     contactId: ContactId,
-    contactRoleId: ContactRoleId
+    contactRoleId: ContactRoleId,
+    updatedAt: string
   ) => Write<Option.Option<OpportunityContact>>
   /** Returns false if there was no such link in this Workspace. */
   readonly deleteOpportunityContact: (
@@ -168,32 +170,37 @@ export class Repository extends Context.Service<Repository, {
   readonly insertNote: (note: Note) => Write<void>
 
   // -- Pipeline configuration. Positions are renumbered on every change, so
-  //    Open Stages are 1..n in order and the Closed Stages always follow. --
+  //    Open Stages are 1..n in order and the Closed Stages always follow.
+  //    `at` is the change's time: the `updatedAt` of every Stage it moves. --
   /** Adds an Open Stage after the existing Open Stages and returns it. */
   readonly addOpenStage: (
     workspaceId: WorkspaceId,
-    stage: { readonly id: StageId; readonly name: string; readonly winProbability: number }
+    stage: { readonly id: StageId; readonly name: string; readonly winProbability: number },
+    at: string
   ) => Write<Stage>
   /** Sets a Stage's name and Win Probability; none if not in this Workspace. */
   readonly updateStage: (
     workspaceId: WorkspaceId,
     id: StageId,
-    fields: { readonly name: string; readonly winProbability: number }
+    fields: { readonly name: string; readonly winProbability: number },
+    at: string
   ) => Write<Option.Option<Stage>>
   /** Puts the Open Stages in this order (the caller passes each exactly once); returns the Pipeline. */
   readonly reorderOpenStages: (
     workspaceId: WorkspaceId,
-    openStageIds: ReadonlyArray<StageId>
+    openStageIds: ReadonlyArray<StageId>,
+    at: string
   ) => Write<ReadonlyArray<Stage>>
   /**
    * Removes a Stage in one write. Its Opportunities move to `reassignment.toStageId`
    * (Closed Date set to `closedDate` for a Closed target, cleared for an Open one),
-   * each getting a Stage History entry by `changedBy`. Returns false if there was
-   * no such Stage in this Workspace.
+   * each getting a Stage History entry by `changedBy` at `at`. Returns false if
+   * there was no such Stage in this Workspace.
    */
   readonly removeStage: (
     workspaceId: WorkspaceId,
     id: StageId,
+    at: string,
     reassignment?: StageReassignment
   ) => Write<boolean>
 }>()("crm/Repository") {
@@ -233,11 +240,11 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
 
     getWorkspace: (workspaceId) =>
       query((data) => Option.fromNullishOr(data.workspaces.find((w) => w.id === workspaceId))),
-    updateWorkspace: (workspaceId, changes) =>
+    updateWorkspace: (workspaceId, changes, updatedAt) =>
       store.modify((data) => {
         const current = data.workspaces.find((w) => w.id === workspaceId)
         if (current === undefined) return [Option.none(), data]
-        const updated: Workspace = { ...current, ...changes }
+        const updated: Workspace = { ...current, ...changes, updatedAt }
         return [
           Option.some(updated),
           { ...data, workspaces: data.workspaces.map((w) => (w.id === workspaceId ? updated : w)) }
@@ -359,11 +366,11 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
     listContactRoles: (workspaceId) => query((data) => data.contactRoles.filter((r) => r.workspaceId === workspaceId)),
     insertContactRole: (contactRole) =>
       store.modify((data) => [undefined, { ...data, contactRoles: [...data.contactRoles, contactRole] }]),
-    updateContactRole: (workspaceId, id, fields) =>
+    updateContactRole: (workspaceId, id, fields, updatedAt) =>
       store.modify((data) => {
         const current = data.contactRoles.find((r) => r.workspaceId === workspaceId && r.id === id)
         if (current === undefined) return [Option.none(), data]
-        const updated: ContactRole = { ...current, ...fields }
+        const updated: ContactRole = { ...current, ...fields, updatedAt }
         return [Option.some(updated), { ...data, contactRoles: data.contactRoles.map((r) => (r === current ? updated : r)) }]
       }),
 
@@ -371,11 +378,11 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
       query((data) => data.opportunityContacts.filter((l) => l.workspaceId === workspaceId)),
     insertOpportunityContact: (link) =>
       store.modify((data) => [undefined, { ...data, opportunityContacts: [...data.opportunityContacts, link] }]),
-    updateOpportunityContactRole: (workspaceId, opportunityId, contactId, contactRoleId) =>
+    updateOpportunityContactRole: (workspaceId, opportunityId, contactId, contactRoleId, updatedAt) =>
       store.modify((data) => {
         const current = findOpportunityContact(data, workspaceId, opportunityId, contactId)
         if (current === undefined) return [Option.none(), data]
-        const updated: OpportunityContact = { ...current, contactRoleId }
+        const updated: OpportunityContact = { ...current, contactRoleId, updatedAt }
         return [
           Option.some(updated),
           { ...data, opportunityContacts: data.opportunityContacts.map((l) => (l === current ? updated : l)) }
@@ -398,32 +405,32 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
       ),
     insertNote: (note) => store.modify((data) => [undefined, { ...data, notes: [...data.notes, note] }]),
 
-    addOpenStage: (workspaceId, fields) =>
+    addOpenStage: (workspaceId, fields, at) =>
       store.modify((data) => {
-        const stage: Stage = { ...fields, workspaceId, position: 0, kind: "open" }
+        const stage: Stage = { ...fields, workspaceId, position: 0, kind: "open", createdAt: at, updatedAt: at }
         const pipeline = pipelineOf(data, workspaceId)
-        const next = withPipeline(data, workspaceId, [
+        const next = withPipeline(data, workspaceId, at, [
           ...pipeline.filter((s) => s.kind === "open"),
           stage,
           ...pipeline.filter((s) => s.kind !== "open")
         ])
         return [pipelineOf(next, workspaceId).find((s) => s.id === stage.id)!, next]
       }),
-    updateStage: (workspaceId, id, fields) =>
+    updateStage: (workspaceId, id, fields, at) =>
       store.modify((data) => {
         const current = data.stages.find((s) => s.workspaceId === workspaceId && s.id === id)
         if (current === undefined) return [Option.none(), data]
-        const updated: Stage = { ...current, ...fields }
+        const updated: Stage = { ...current, ...fields, updatedAt: at }
         return [Option.some(updated), { ...data, stages: data.stages.map((s) => (s === current ? updated : s)) }]
       }),
-    reorderOpenStages: (workspaceId, openStageIds) =>
+    reorderOpenStages: (workspaceId, openStageIds, at) =>
       store.modify((data) => {
         const pipeline = pipelineOf(data, workspaceId)
         const open = openStageIds.flatMap((id) => pipeline.filter((s) => s.kind === "open" && s.id === id))
-        const next = withPipeline(data, workspaceId, [...open, ...pipeline.filter((s) => s.kind !== "open")])
+        const next = withPipeline(data, workspaceId, at, [...open, ...pipeline.filter((s) => s.kind !== "open")])
         return [pipelineOf(next, workspaceId), next]
       }),
-    removeStage: (workspaceId, id, reassignment) =>
+    removeStage: (workspaceId, id, at, reassignment) =>
       store.modify((data) => {
         const pipeline = pipelineOf(data, workspaceId)
         const removed = pipeline.find((s) => s.id === id)
@@ -439,14 +446,14 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
             ...rest,
             stageId: target.id,
             ...(target.kind === "open" ? {} : { closedDate: reassignment.closedDate }),
-            updatedAt: reassignment.changedAt
+            updatedAt: at
           }
           history.push(stageHistoryEntry({
             opportunity: o,
             from: removed,
             to: target,
             changedBy: reassignment.changedBy,
-            changedAt: reassignment.changedAt
+            changedAt: at
           }))
           return updated
         })
@@ -457,6 +464,7 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
         const next = withPipeline(
           { ...data, opportunities, stageHistory },
           workspaceId,
+          at,
           pipeline.filter((s) => s !== removed)
         )
         return [true, next]
@@ -468,12 +476,20 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
 const pipelineOf = (data: Dataset, workspaceId: WorkspaceId) =>
   data.stages.filter((s) => s.workspaceId === workspaceId).sort((a, b) => a.position - b.position)
 
-/** Replaces one Workspace's Stages with `ordered`, renumbering positions 1..n. */
-const withPipeline = (data: Dataset, workspaceId: WorkspaceId, ordered: ReadonlyArray<Stage>): Dataset => ({
+/**
+ * Replaces one Workspace's Stages with `ordered`, renumbering positions 1..n;
+ * a Stage whose position changes is updated `at` then.
+ */
+const withPipeline = (
+  data: Dataset,
+  workspaceId: WorkspaceId,
+  at: string,
+  ordered: ReadonlyArray<Stage>
+): Dataset => ({
   ...data,
   stages: [
     ...data.stages.filter((s) => s.workspaceId !== workspaceId),
-    ...ordered.map((s, i) => ({ ...s, position: i + 1 }))
+    ...ordered.map((s, i) => (s.position === i + 1 ? s : { ...s, position: i + 1, updatedAt: at }))
   ]
 })
 

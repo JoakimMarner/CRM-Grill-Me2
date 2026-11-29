@@ -168,7 +168,7 @@ All terms are defined in `GLOSSARY.md`. Architecture decisions are in `docs/adr/
 
 ### Data model
 
-Every record carries `workspaceId` (never `tenantId`), an id, and created/updated timestamps.
+Every record carries `workspaceId` (never `tenantId`), an id, and created/updated timestamps. Notes and Stage History entries are immutable, so they carry only their creation time (`createdAt`, `changedAt`).
 
 - **Workspace**: name, currency (ISO 4217 code).
 - **User**: name, `workspaceId`, isAdmin flag. Seeded only.

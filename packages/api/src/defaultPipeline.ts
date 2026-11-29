@@ -13,15 +13,20 @@ const DEFAULT_STAGES: ReadonlyArray<{ readonly key: string; readonly name: strin
   { key: "cancelled", name: "Cancelled", winProbability: 0, kind: "cancelled" }
 ]
 
-/** The default Stages for a new Workspace; ids are `st-<workspaceId>-<key>`, e.g. `st-ws-harbour-qualify`. */
-export const defaultPipeline = (workspaceId: WorkspaceId): ReadonlyArray<Stage> =>
+/**
+ * The default Stages for a new Workspace, created at `createdAt`; ids are
+ * `st-<workspaceId>-<key>`, e.g. `st-ws-harbour-qualify`.
+ */
+export const defaultPipeline = (workspaceId: WorkspaceId, createdAt: string): ReadonlyArray<Stage> =>
   DEFAULT_STAGES.map(({ key, name, winProbability, kind }, i) => ({
     id: defaultStageId(workspaceId, key),
     workspaceId,
     name,
     position: i + 1,
     winProbability,
-    kind
+    kind,
+    createdAt,
+    updatedAt: createdAt
   }))
 
 export const defaultStageId = (workspaceId: WorkspaceId, key: string) => StageId.make(`st-${workspaceId}-${key}`)

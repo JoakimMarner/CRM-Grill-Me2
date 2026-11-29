@@ -11,14 +11,19 @@ const DEFAULT_CONTACT_ROLES: ReadonlyArray<{ readonly key: string; readonly name
   { key: "technical-buyer", name: "Technical Buyer" }
 ]
 
-/** The default Contact Roles for a new Workspace; ids are `cr-<workspaceId>-<key>`, e.g. `cr-ws-harbour-champion`. */
-export const defaultContactRoles = (workspaceId: WorkspaceId): ReadonlyArray<ContactRole> =>
+/**
+ * The default Contact Roles for a new Workspace, created at `createdAt`; ids
+ * are `cr-<workspaceId>-<key>`, e.g. `cr-ws-harbour-champion`.
+ */
+export const defaultContactRoles = (workspaceId: WorkspaceId, createdAt: string): ReadonlyArray<ContactRole> =>
   DEFAULT_CONTACT_ROLES.map(({ key, name }) => ({
     id: defaultContactRoleId(workspaceId, key),
     workspaceId,
     name,
     active: true,
-    isDefault: key === "stakeholder"
+    isDefault: key === "stakeholder",
+    createdAt,
+    updatedAt: createdAt
   }))
 
 export const defaultContactRoleId = (workspaceId: WorkspaceId, key: string) =>

@@ -14,6 +14,7 @@ import {
   type NoteParentType,
   type Opportunity,
   type OpportunityContact,
+  OpportunityContactId,
   OpportunityId,
   type OpportunityInput,
   type StageHistoryEntry,
@@ -137,12 +138,14 @@ export const makeSeed = (now: Date): Dataset => {
     updatedAt: at(opened, "09:00")
   })
 
+  /** A link's timestamps are filled in below, from its Opportunity. */
   const link = (
     workspaceId: WorkspaceId,
     opportunityId: string,
     contactId: string,
     contactRoleKey: string
-  ): OpportunityContact => ({
+  ): Omit<OpportunityContact, "createdAt" | "updatedAt"> => ({
+    id: OpportunityContactId.make(`oc-${opportunityId.slice("op-".length)}-${contactId.slice("ct-".length)}`),
     workspaceId,
     opportunityId: OpportunityId.make(opportunityId),
     contactId: ContactId.make(contactId),
@@ -161,19 +164,21 @@ export const makeSeed = (now: Date): Dataset => {
     text: string
   ): Note => ({ id: NoteId.make(id), workspaceId, text, authorId, parentType, parentId, createdAt: at(-daysAgo, time) })
 
-  // Stage History is derived from these records below.
-  const records: Omit<Dataset, "stageHistory"> = {
+  // Stage History and the links' timestamps are derived from these records below.
+  const records: Omit<Dataset, "stageHistory" | "opportunityContacts"> & {
+    readonly opportunityContacts: ReadonlyArray<ReturnType<typeof link>>
+  } = {
     workspaces: [
-      { id: nordlicht, name: "Nordlicht GmbH", currency: "EUR" },
-      { id: harbour, name: "Harbour & Pine Ltd", currency: "GBP" }
+      { id: nordlicht, name: "Nordlicht GmbH", currency: "EUR", createdAt: seededAt, updatedAt: seededAt },
+      { id: harbour, name: "Harbour & Pine Ltd", currency: "GBP", createdAt: seededAt, updatedAt: seededAt }
     ],
     users: [
-      { id: anna, name: "Anna Berg", workspaceId: nordlicht, isAdmin: true },
-      { id: lukas, name: "Lukas Weber", workspaceId: nordlicht, isAdmin: false },
-      { id: mia, name: "Mia Schmidt", workspaceId: nordlicht, isAdmin: false },
-      { id: oliver, name: "Oliver Hughes", workspaceId: harbour, isAdmin: true },
-      { id: grace, name: "Grace Patel", workspaceId: harbour, isAdmin: false },
-      { id: tom, name: "Tom Reid", workspaceId: harbour, isAdmin: false }
+      { id: anna, name: "Anna Berg", workspaceId: nordlicht, isAdmin: true, createdAt: seededAt, updatedAt: seededAt },
+      { id: lukas, name: "Lukas Weber", workspaceId: nordlicht, isAdmin: false, createdAt: seededAt, updatedAt: seededAt },
+      { id: mia, name: "Mia Schmidt", workspaceId: nordlicht, isAdmin: false, createdAt: seededAt, updatedAt: seededAt },
+      { id: oliver, name: "Oliver Hughes", workspaceId: harbour, isAdmin: true, createdAt: seededAt, updatedAt: seededAt },
+      { id: grace, name: "Grace Patel", workspaceId: harbour, isAdmin: false, createdAt: seededAt, updatedAt: seededAt },
+      { id: tom, name: "Tom Reid", workspaceId: harbour, isAdmin: false, createdAt: seededAt, updatedAt: seededAt }
     ],
     companies: [
       // Nordlicht GmbH
@@ -606,7 +611,7 @@ export const makeSeed = (now: Date): Dataset => {
         jobTitle: "Operations Manager"
       })
     ],
-    stages: [...defaultPipeline(nordlicht), ...defaultPipeline(harbour)],
+    stages: [...defaultPipeline(nordlicht, seededAt), ...defaultPipeline(harbour, seededAt)],
     // Days from today: `opened` (created), `expectedClose`, and `closed` for closed ones (see HISTORY_PATHS).
     opportunities: [
       // Nordlicht GmbH (EUR)
@@ -1119,7 +1124,7 @@ export const makeSeed = (now: Date): Dataset => {
         closed: -78
       })
     ],
-    contactRoles: [...defaultContactRoles(nordlicht), ...defaultContactRoles(harbour)],
+    contactRoles: [...defaultContactRoles(nordlicht, seededAt), ...defaultContactRoles(harbour, seededAt)],
     // Each Contact works at the Opportunity's Company. No links touch Bristol Boatworks or Emma Walsh.
     opportunityContacts: [
       // Nordlicht GmbH
@@ -1326,7 +1331,7 @@ export const makeSeed = (now: Date): Dataset => {
    * open ones move every two weeks at most, the last move two days ago at the latest.
    */
   const stageHistoryOf = (o: Opportunity): ReadonlyArray<StageHistoryEntry> => {
-    const pipeline = defaultPipeline(o.workspaceId)
+    const pipeline = defaultPipeline(o.workspaceId, seededAt)
     const currentKey = o.stageId.slice(`st-${o.workspaceId}-`.length)
     const closedPath = HISTORY_PATHS[o.id]
     if (o.closedDate !== undefined && closedPath === undefined) throw new Error(`No HISTORY_PATHS entry for ${o.id}`)
@@ -1353,5 +1358,14 @@ export const makeSeed = (now: Date): Dataset => {
     )
   }
 
-  return { ...records, stageHistory: records.opportunities.flatMap(stageHistoryOf) }
+  // ---- Links: linked when their Opportunity was created (its Company's Contacts already existed). ----
+
+  const createdAtOf = new Map(records.opportunities.map((o) => [o.id, o.createdAt]))
+  const opportunityContacts = records.opportunityContacts.map((l): OpportunityContact => {
+    const createdAt = createdAtOf.get(l.opportunityId)!
+    const linkedAt = createdAt > seededAt ? createdAt : seededAt
+    return { ...l, createdAt: linkedAt, updatedAt: linkedAt }
+  })
+
+  return { ...records, opportunityContacts, stageHistory: records.opportunities.flatMap(stageHistoryOf) }
 }

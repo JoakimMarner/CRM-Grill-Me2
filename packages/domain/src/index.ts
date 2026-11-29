@@ -21,7 +21,9 @@ export type CurrencyCode = typeof CurrencyCode.Type
 export const Workspace = Schema.Struct({
   id: WorkspaceId,
   name: Schema.String,
-  currency: CurrencyCode
+  currency: CurrencyCode,
+  createdAt: Schema.String,
+  updatedAt: Schema.String
 }).annotate({ identifier: "Workspace" })
 export type Workspace = typeof Workspace.Type
 
@@ -29,7 +31,9 @@ export const User = Schema.Struct({
   id: UserId,
   name: Schema.String,
   workspaceId: WorkspaceId,
-  isAdmin: Schema.Boolean
+  isAdmin: Schema.Boolean,
+  createdAt: Schema.String,
+  updatedAt: Schema.String
 }).annotate({ identifier: "User" })
 export type User = typeof User.Type
 
@@ -167,7 +171,9 @@ export const Stage = Schema.Struct({
   /** Sort key within the Pipeline; Closed Stages always sort after Open Stages. */
   position: Schema.Int,
   winProbability: WinProbability,
-  kind: StageKind
+  kind: StageKind,
+  createdAt: Schema.String,
+  updatedAt: Schema.String
 }).annotate({ identifier: "Stage" })
 export type Stage = typeof Stage.Type
 
@@ -282,20 +288,28 @@ export const ContactRole = Schema.Struct({
   /** False for an Inactive Contact Role: kept on existing links, never newly assigned. */
   active: Schema.Boolean,
   /** True for Stakeholder only: the Contact Role a newly linked Contact gets. */
-  isDefault: Schema.Boolean
+  isDefault: Schema.Boolean,
+  createdAt: Schema.String,
+  updatedAt: Schema.String
 }).annotate({ identifier: "ContactRole" })
 export type ContactRole = typeof ContactRole.Type
 
+export const OpportunityContactId = Schema.String.pipe(Schema.brand("OpportunityContactId"))
+export type OpportunityContactId = typeof OpportunityContactId.Type
+
 /**
  * A Contact linked to an Opportunity, with the Contact Role they play in it.
- * At most one per Contact per Opportunity, so that pair is its key. The
- * Contact always works at the Opportunity's Company.
+ * At most one per Contact per Opportunity, so the API addresses a link by that
+ * pair. The Contact always works at the Opportunity's Company.
  */
 export const OpportunityContact = Schema.Struct({
+  id: OpportunityContactId,
   workspaceId: WorkspaceId,
   opportunityId: OpportunityId,
   contactId: ContactId,
-  contactRoleId: ContactRoleId
+  contactRoleId: ContactRoleId,
+  createdAt: Schema.String,
+  updatedAt: Schema.String
 }).annotate({ identifier: "OpportunityContact" })
 export type OpportunityContact = typeof OpportunityContact.Type
 

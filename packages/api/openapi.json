@@ -2971,6 +2971,12 @@
           },
           "isDefault": {
             "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
           }
         },
         "required": [
@@ -2978,7 +2984,9 @@
           "workspaceId",
           "name",
           "active",
-          "isDefault"
+          "isDefault",
+          "createdAt",
+          "updatedAt"
         ],
         "additionalProperties": false
       },
@@ -3163,6 +3171,12 @@
               "lost",
               "cancelled"
             ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
           }
         },
         "required": [
@@ -3171,7 +3185,9 @@
           "name",
           "position",
           "winProbability",
-          "kind"
+          "kind",
+          "createdAt",
+          "updatedAt"
         ],
         "additionalProperties": false
       },
@@ -3242,12 +3258,20 @@
           },
           "currency": {
             "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
           }
         },
         "required": [
           "id",
           "name",
-          "currency"
+          "currency",
+          "createdAt",
+          "updatedAt"
         ],
         "additionalProperties": false
       },
@@ -3413,6 +3437,9 @@
       "OpportunityContact": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string"
+          },
           "workspaceId": {
             "type": "string"
           },
@@ -3424,13 +3451,22 @@
           },
           "contactRoleId": {
             "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
           }
         },
         "required": [
+          "id",
           "workspaceId",
           "opportunityId",
           "contactId",
-          "contactRoleId"
+          "contactRoleId",
+          "createdAt",
+          "updatedAt"
         ],
         "additionalProperties": false
       },
@@ -3897,13 +3933,21 @@
           },
           "isAdmin": {
             "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
           }
         },
         "required": [
           "id",
           "name",
           "workspaceId",
-          "isAdmin"
+          "isAdmin",
+          "createdAt",
+          "updatedAt"
         ],
         "additionalProperties": false
       }

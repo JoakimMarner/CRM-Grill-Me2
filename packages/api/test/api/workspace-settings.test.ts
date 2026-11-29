@@ -9,10 +9,18 @@ describe("Workspace settings", () => {
   it.effect("lets an Admin rename the Workspace and change its currency", () =>
     Effect.gen(function*() {
       const api = yield* TestApi.make()
+      const before = (yield* api.get("/api/me", { as: "u-tom" })).body.workspace
       const res = yield* saveWorkspace(api, "u-oliver", { name: "Harbour & Pine Group", currency: "EUR" })
 
       assert.strictEqual(res.status, 200)
-      assert.deepStrictEqual(res.body, { id: "ws-harbour", name: "Harbour & Pine Group", currency: "EUR" })
+      assert.deepStrictEqual(res.body, {
+        id: "ws-harbour",
+        name: "Harbour & Pine Group",
+        currency: "EUR",
+        createdAt: before.createdAt,
+        updatedAt: "2026-03-15T12:00:00.000Z"
+      })
+      assert.isBelow(Date.parse(before.createdAt), Date.parse(res.body.updatedAt))
       const me = yield* api.get("/api/me", { as: "u-tom" })
       assert.deepStrictEqual(me.body.workspace, res.body)
     }))
@@ -32,11 +40,13 @@ describe("Workspace settings", () => {
   it.effect("refuses an ordinary User with 403 and changes nothing", () =>
     Effect.gen(function*() {
       const api = yield* TestApi.make()
+      const before = (yield* api.get("/api/me", { as: "u-tom" })).body.workspace
       const res = yield* saveWorkspace(api, "u-tom", { name: "Tom's Workspace", currency: "EUR" })
       assert.strictEqual(res.status, 403)
       assert.strictEqual(res.body._tag, "Forbidden")
       const me = yield* api.get("/api/me", { as: "u-tom" })
-      assert.deepStrictEqual(me.body.workspace, { id: "ws-harbour", name: "Harbour & Pine Ltd", currency: "GBP" })
+      assert.deepStrictEqual(me.body.workspace, before)
+      assert.include(before, { id: "ws-harbour", name: "Harbour & Pine Ltd", currency: "GBP" })
     }))
 
   it.effect("changes only the Admin's own Workspace", () =>

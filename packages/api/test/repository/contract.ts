@@ -8,6 +8,7 @@ import {
   type Note,
   NoteId,
   type NoteParentType,
+  OpportunityContactId,
   OpportunityId,
   StageHistoryEntryId,
   StageId,
@@ -20,6 +21,11 @@ import { Repository } from "../../src/repository/Repository.ts"
 
 const nordlicht = WorkspaceId.make("ws-nordlicht")
 const harbour = WorkspaceId.make("ws-harbour")
+
+/** Timestamps for records a test writes, in order. */
+const AT = "2026-03-15T12:00:00.000Z"
+const LATER = "2026-03-16T09:30:00.000Z"
+const LATEST = "2026-03-17T15:45:00.000Z"
 
 export const repositoryContract = (
   name: string,
@@ -57,6 +63,10 @@ export const repositoryContract = (
         Effect.gen(function*() {
           const users = yield* repo.listUsers(harbour)
           assert.deepStrictEqual(users.map((u) => u.name), ["Oliver Hughes", "Grace Patel", "Tom Reid"])
+          for (const u of users) {
+            assert.isString(u.createdAt)
+            assert.isString(u.updatedAt)
+          }
         })
       ))
 
@@ -71,8 +81,15 @@ export const repositoryContract = (
     it.effect("updates one Workspace without touching another", () =>
       withRepository((repo) =>
         Effect.gen(function*() {
-          const updated = yield* repo.updateWorkspace(nordlicht, { name: "Nordlicht AG", currency: "CHF" })
-          assert.deepStrictEqual(Option.getOrThrow(updated), { id: nordlicht, name: "Nordlicht AG", currency: "CHF" })
+          const before = Option.getOrThrow(yield* repo.getWorkspace(nordlicht))
+          const updated = yield* repo.updateWorkspace(nordlicht, { name: "Nordlicht AG", currency: "CHF" }, LATER)
+          assert.deepStrictEqual(Option.getOrThrow(updated), {
+            ...before,
+            name: "Nordlicht AG",
+            currency: "CHF",
+            updatedAt: LATER
+          })
+          assert.isString(before.createdAt)
           assert.deepStrictEqual(Option.getOrThrow(yield* repo.getWorkspace(nordlicht)), Option.getOrThrow(updated))
           assert.strictEqual(Option.getOrThrow(yield* repo.getWorkspace(harbour)).name, "Harbour & Pine Ltd")
         })
@@ -341,7 +358,7 @@ export const repositoryContract = (
       withRepository((repo) =>
         Effect.gen(function*() {
           const before = yield* repo.listUsersWithWorkspace
-          assert.isTrue(Option.isNone(yield* repo.updateWorkspace(WorkspaceId.make("ws-unknown"), { name: "X" })))
+          assert.isTrue(Option.isNone(yield* repo.updateWorkspace(WorkspaceId.make("ws-unknown"), { name: "X" }, LATER)))
           assert.deepStrictEqual(yield* repo.listUsersWithWorkspace, before)
         })
       ))
@@ -359,22 +376,29 @@ export const repositoryContract = (
     it.effect("appends and updates a Contact Role, only within its Workspace", () =>
       withRepository((repo) =>
         Effect.gen(function*() {
-          const role = {
+          const contactRole = {
             id: ContactRoleId.make("cr-test-procurement"),
             workspaceId: harbour,
             name: "Procurement",
             active: true,
-            isDefault: false
+            isDefault: false,
+            createdAt: AT,
+            updatedAt: AT
           }
-          yield* repo.insertContactRole(role)
-          assert.deepStrictEqual((yield* repo.listContactRoles(harbour)).at(-1), role)
-          assert.notDeepInclude(yield* repo.listContactRoles(nordlicht), role)
+          yield* repo.insertContactRole(contactRole)
+          assert.deepStrictEqual((yield* repo.listContactRoles(harbour)).at(-1), contactRole)
+          assert.notDeepInclude(yield* repo.listContactRoles(nordlicht), contactRole)
 
-          assert.isTrue(Option.isNone(yield* repo.updateContactRole(nordlicht, role.id, { active: false })))
-          const renamed = yield* repo.updateContactRole(harbour, role.id, { name: "Purchasing" })
-          assert.deepStrictEqual(Option.getOrThrow(renamed), { ...role, name: "Purchasing" })
-          const inactive = yield* repo.updateContactRole(harbour, role.id, { active: false })
-          assert.deepStrictEqual(Option.getOrThrow(inactive), { ...role, name: "Purchasing", active: false })
+          assert.isTrue(Option.isNone(yield* repo.updateContactRole(nordlicht, contactRole.id, { active: false }, LATER)))
+          const renamed = yield* repo.updateContactRole(harbour, contactRole.id, { name: "Purchasing" }, LATER)
+          assert.deepStrictEqual(Option.getOrThrow(renamed), { ...contactRole, name: "Purchasing", updatedAt: LATER })
+          const inactive = yield* repo.updateContactRole(harbour, contactRole.id, { active: false }, LATEST)
+          assert.deepStrictEqual(Option.getOrThrow(inactive), {
+            ...contactRole,
+            name: "Purchasing",
+            active: false,
+            updatedAt: LATEST
+          })
           assert.deepStrictEqual((yield* repo.listContactRoles(harbour)).at(-1), Option.getOrThrow(inactive))
         })
       ))
@@ -385,19 +409,30 @@ export const repositoryContract = (
           const opportunityId = OpportunityId.make("op-hp-dover-depot")
           const contactId = ContactId.make("ct-hp-emma-walsh")
           const champion = ContactRoleId.make("cr-ws-harbour-champion")
-          const link = { workspaceId: harbour, opportunityId, contactId, contactRoleId: champion }
+          const link = {
+            id: OpportunityContactId.make("oc-test-emma"),
+            workspaceId: harbour,
+            opportunityId,
+            contactId,
+            contactRoleId: champion,
+            createdAt: AT,
+            updatedAt: AT
+          }
           yield* repo.insertOpportunityContact(link)
-          assert.include(yield* repo.listOpportunityContacts(harbour), link)
+          assert.deepInclude(yield* repo.listOpportunityContacts(harbour), link)
           for (const l of yield* repo.listOpportunityContacts(nordlicht)) assert.strictEqual(l.workspaceId, nordlicht)
 
           const endUser = ContactRoleId.make("cr-ws-harbour-end-user")
-          assert.isTrue(Option.isNone(yield* repo.updateOpportunityContactRole(nordlicht, opportunityId, contactId, endUser)))
+          assert.isTrue(
+            Option.isNone(yield* repo.updateOpportunityContactRole(nordlicht, opportunityId, contactId, endUser, LATER))
+          )
           assert.isFalse(yield* repo.deleteOpportunityContact(nordlicht, opportunityId, contactId))
-          const updated = yield* repo.updateOpportunityContactRole(harbour, opportunityId, contactId, endUser)
-          assert.deepStrictEqual(Option.getOrThrow(updated), { ...link, contactRoleId: endUser })
+          const updated = yield* repo.updateOpportunityContactRole(harbour, opportunityId, contactId, endUser, LATER)
+          const reRoled = { ...link, contactRoleId: endUser, updatedAt: LATER }
+          assert.deepStrictEqual(Option.getOrThrow(updated), reRoled)
 
           assert.isTrue(yield* repo.deleteOpportunityContact(harbour, opportunityId, contactId))
-          assert.notDeepInclude(yield* repo.listOpportunityContacts(harbour), { ...link, contactRoleId: endUser })
+          assert.notDeepInclude(yield* repo.listOpportunityContacts(harbour), reRoled)
           assert.isFalse(yield* repo.deleteOpportunityContact(harbour, opportunityId, contactId))
         })
       ))
@@ -473,22 +508,28 @@ export const repositoryContract = (
       withRepository((repo) =>
         Effect.gen(function*() {
           const id = StageId.make("st-test-pilot")
-          const added = yield* repo.addOpenStage(harbour, { id, name: "Pilot", winProbability: 50 })
-          assert.include(added, { id, workspaceId: harbour, kind: "open" })
+          const added = yield* repo.addOpenStage(harbour, { id, name: "Pilot", winProbability: 50 }, AT)
+          assert.include(added, { id, workspaceId: harbour, kind: "open", createdAt: AT, updatedAt: AT })
           const kinds = (yield* repo.listStages(harbour)).map((s) => s.kind)
           assert.deepStrictEqual(kinds, ["open", "open", "open", "open", "open", "open", "won", "lost", "cancelled"])
 
-          assert.isTrue(Option.isNone(yield* repo.updateStage(nordlicht, id, { name: "X", winProbability: 1 })))
-          const updated = yield* repo.updateStage(harbour, id, { name: "Trial", winProbability: 55 })
-          assert.include(Option.getOrThrow(updated), { name: "Trial", winProbability: 55 })
+          assert.isTrue(Option.isNone(yield* repo.updateStage(nordlicht, id, { name: "X", winProbability: 1 }, LATER)))
+          const updated = yield* repo.updateStage(harbour, id, { name: "Trial", winProbability: 55 }, LATER)
+          assert.include(Option.getOrThrow(updated), { name: "Trial", winProbability: 55, createdAt: AT, updatedAt: LATER })
 
-          const open = (yield* repo.listStages(harbour)).filter((s) => s.kind === "open").map((s) => s.id)
-          const reordered = yield* repo.reorderOpenStages(harbour, [id, ...open.filter((s) => s !== id)])
+          const before = yield* repo.listStages(harbour)
+          const open = before.filter((s) => s.kind === "open").map((s) => s.id)
+          const reordered = yield* repo.reorderOpenStages(harbour, [id, ...open.filter((s) => s !== id)], LATEST)
           assert.strictEqual(reordered[0]!.id, id)
           assert.deepStrictEqual(reordered.slice(6).map((s) => s.kind), ["won", "lost", "cancelled"])
+          // Only Stages whose position changed are updated; the Closed Stages stay where they were.
+          for (const s of reordered) {
+            const was = before.find((b) => b.id === s.id)!
+            assert.strictEqual(s.updatedAt, s.position === was.position ? was.updatedAt : LATEST, s.name)
+          }
 
-          assert.isFalse(yield* repo.removeStage(nordlicht, id))
-          assert.isTrue(yield* repo.removeStage(harbour, id))
+          assert.isFalse(yield* repo.removeStage(nordlicht, id, LATEST))
+          assert.isTrue(yield* repo.removeStage(harbour, id, LATEST))
           assert.strictEqual((yield* repo.listStages(harbour)).length, 8)
           assert.strictEqual((yield* repo.listStages(nordlicht)).length, 8)
         })
@@ -504,11 +545,12 @@ export const repositoryContract = (
           const changedBy = UserId.make("u-oliver")
 
           assert.isTrue(
-            yield* repo.removeStage(harbour, from!.id, { toStageId: to!.id, closedDate: "2026-03-15", changedBy, changedAt })
+            yield* repo.removeStage(harbour, from!.id, changedAt, { toStageId: to!.id, closedDate: "2026-03-15", changedBy })
           )
           for (const o of held) {
             const moved = Option.getOrThrow(yield* repo.getOpportunity(harbour, o.id))
             assert.strictEqual(moved.stageId, to!.id)
+            assert.strictEqual(moved.updatedAt, changedAt)
             const [latest] = yield* repo.listStageHistory(harbour, o.id)
             assert.include(latest, { fromStageName: from!.name, toStageName: to!.name, changedBy, changedAt })
           }

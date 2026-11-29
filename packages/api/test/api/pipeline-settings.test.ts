@@ -72,7 +72,14 @@ describe("adding an Open Stage", () => {
       const res = yield* addStage(api, { name: "Pilot", winProbability: 75 })
 
       assert.strictEqual(res.status, 201)
-      assert.include(res.body, { workspaceId: "ws-harbour", name: "Pilot", winProbability: 75, kind: "open" })
+      assert.include(res.body, {
+        workspaceId: "ws-harbour",
+        name: "Pilot",
+        winProbability: 75,
+        kind: "open",
+        createdAt: NOW,
+        updatedAt: NOW
+      })
       assert.deepStrictEqual(yield* names(api), [
         "Qualify",
         "Discover",

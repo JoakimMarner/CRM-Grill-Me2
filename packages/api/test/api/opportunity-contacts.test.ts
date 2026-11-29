@@ -51,11 +51,15 @@ describe("contacts on opportunities", () => {
       const res = yield* link(api, opportunityId, { contactId: JAMES })
 
       assert.strictEqual(res.status, 201)
-      assert.deepStrictEqual(res.body, {
+      const { id, ...rest } = res.body
+      assert.match(id, /^oc-/)
+      assert.deepStrictEqual(rest, {
         workspaceId: "ws-harbour",
         opportunityId,
         contactId: JAMES,
-        contactRoleId: STAKEHOLDER
+        contactRoleId: STAKEHOLDER,
+        createdAt: "2026-03-15T12:00:00.000Z",
+        updatedAt: "2026-03-15T12:00:00.000Z"
       })
       assert.deepStrictEqual(yield* rolesOn(api, opportunityId), { [JAMES]: STAKEHOLDER })
     }))
@@ -103,11 +107,12 @@ describe("contacts on opportunities", () => {
       })
 
       assert.strictEqual(res.status, 200)
-      assert.deepStrictEqual(res.body, {
+      assert.include(res.body, {
         workspaceId: "ws-harbour",
         opportunityId: first,
         contactId: JAMES,
-        contactRoleId: CHAMPION
+        contactRoleId: CHAMPION,
+        updatedAt: "2026-03-15T12:00:00.000Z"
       })
       assert.deepStrictEqual(yield* rolesOn(api, first), { [JAMES]: CHAMPION })
       assert.deepStrictEqual(yield* rolesOn(api, second), { [JAMES]: END_USER })

@@ -5,12 +5,16 @@ import {
   type ContactRoleId,
   ContactRoleInactive,
   NotFound,
+  type OpportunityContact,
+  OpportunityContactId,
   type OpportunityId,
   type WorkspaceId
 } from "@crm/domain"
 import { Effect, Option } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
+import { randomUUID } from "node:crypto"
 import { Api, CurrentUser } from "../Api.ts"
+import { nowIso } from "../clock.ts"
 import { Repository } from "../repository/Repository.ts"
 
 /** No link for this Contact on the (existing) Opportunity. */
@@ -71,11 +75,15 @@ export const OpportunityContactsHandlers = HttpApiBuilder.group(
           if (existing.some((l) => l.contactId === contact.value.id)) {
             return yield* new ContactAlreadyLinked({ contactId: contact.value.id, opportunityId: opportunity.id })
           }
-          const link = {
+          const now = yield* nowIso
+          const link: OpportunityContact = {
+            id: OpportunityContactId.make(`oc-${randomUUID()}`),
             workspaceId: user.workspaceId,
             opportunityId: opportunity.id,
             contactId: contact.value.id,
-            contactRoleId: contactRole.id
+            contactRoleId: contactRole.id,
+            createdAt: now,
+            updatedAt: now
           }
           yield* repo.insertOpportunityContact(link)
           return link
@@ -95,7 +103,8 @@ export const OpportunityContactsHandlers = HttpApiBuilder.group(
             user.workspaceId,
             params.id,
             params.contactId,
-            contactRole.id
+            contactRole.id,
+            yield* nowIso
           )
           if (Option.isNone(updated)) return yield* linkNotFound(params.contactId)
           return updated.value

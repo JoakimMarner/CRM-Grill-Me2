@@ -10,6 +10,7 @@ import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { randomUUID } from "node:crypto"
 import { Api } from "../Api.ts"
+import { nowIso } from "../clock.ts"
 import { Repository } from "../repository/Repository.ts"
 import * as Configuration from "./configuration.ts"
 
@@ -35,20 +36,25 @@ export const ContactRoleSettingsHandlers = HttpApiBuilder.group(
       })
 
     const update = (user: User, id: ContactRoleId, fields: { readonly name?: string; readonly active?: boolean }) =>
-      Effect.flatMap(repo.updateContactRole(user.workspaceId, id, fields), (updated) =>
-        Effect.orDie(Effect.fromOption(updated)))
+      Effect.gen(function*() {
+        const updated = yield* repo.updateContactRole(user.workspaceId, id, fields, yield* nowIso)
+        return yield* Effect.orDie(Effect.fromOption(updated))
+      })
 
     return handlers.handleAll({
       create: ({ payload }) =>
         Effect.gen(function*() {
           const user = yield* requireAdmin
           yield* requireUniqueName(yield* repo.listContactRoles(user.workspaceId), payload.name)
+          const now = yield* nowIso
           const contactRole: ContactRole = {
             id: ContactRoleId.make(`cr-${randomUUID()}`),
             workspaceId: user.workspaceId,
             name: payload.name.trim(),
             active: true,
-            isDefault: false
+            isDefault: false,
+            createdAt: now,
+            updatedAt: now
           }
           yield* repo.insertContactRole(contactRole)
           return contactRole

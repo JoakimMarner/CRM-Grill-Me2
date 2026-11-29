@@ -31,6 +31,8 @@ describe("Contact Role settings", () => {
       assert.strictEqual(res.body.workspaceId, "ws-harbour")
       assert.isTrue(res.body.active)
       assert.isFalse(res.body.isDefault)
+      assert.strictEqual(res.body.createdAt, "2026-03-15T12:00:00.000Z")
+      assert.strictEqual(res.body.updatedAt, "2026-03-15T12:00:00.000Z")
       assert.deepStrictEqual((yield* roles(api)).at(-1), res.body)
     }))
 
@@ -76,7 +78,7 @@ describe("Contact Role settings", () => {
       assert.strictEqual(res.body.name, "Sponsor")
       assert.deepStrictEqual(
         yield* roles(api),
-        before.map((r) => (r.id === CHAMPION ? { ...r, name: "Sponsor" } : r))
+        before.map((r) => (r.id === CHAMPION ? { ...r, name: "Sponsor", updatedAt: "2026-03-15T12:00:00.000Z" } : r))
       )
       assert.deepStrictEqual(
         (yield* api.get("/api/contacts/ct-hp-niamh-kelly/opportunities", { as: "u-tom" })).body,
@@ -118,12 +120,15 @@ describe("Contact Role settings", () => {
       assert.isFalse(off.body.active)
       assert.deepStrictEqual(
         yield* roles(api),
-        before.map((r) => (r.id === CHAMPION ? { ...r, active: false } : r))
+        before.map((r) => (r.id === CHAMPION ? { ...r, active: false, updatedAt: "2026-03-15T12:00:00.000Z" } : r))
       )
 
       const on = yield* setActive(api, CHAMPION, true)
       assert.strictEqual(on.status, 200, JSON.stringify(on.body))
-      assert.deepStrictEqual(yield* roles(api), before)
+      assert.deepStrictEqual(
+        yield* roles(api),
+        before.map((r) => (r.id === CHAMPION ? { ...r, updatedAt: "2026-03-15T12:00:00.000Z" } : r))
+      )
     }))
 
   it.effect("refuses to deactivate Stakeholder with 409", () =>
