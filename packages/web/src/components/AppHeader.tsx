@@ -27,6 +27,9 @@ export function AppHeader({ user, workspace, onSignOut }: Props) {
             <a className="hover:underline" href={href({ page: 'opportunities' })}>
               Opportunities
             </a>
+            <a className="hover:underline" href={href({ page: 'board' })}>
+              Board
+            </a>
           </nav>
         </div>
         <div className="flex items-center gap-3 text-sm">

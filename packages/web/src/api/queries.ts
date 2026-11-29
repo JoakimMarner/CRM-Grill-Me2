@@ -191,6 +191,33 @@ export const useStageHistory = (opportunityId: string) =>
     queryFn: async () =>
       unwrap(await api.GET('/api/opportunities/{id}/history', { params: { path: { id: opportunityId } } })),
   })
+
+/**
+ * Moves an Opportunity to another Stage from the board. The list cache changes
+ * at once; on failure it is restored (the card snaps back). Either way the
+ * Opportunities and Stage History are refetched.
+ */
+export const useMoveOpportunity = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, stageId }: { id: string; stageId: string }) =>
+      unwrap(await api.PUT('/api/opportunities/{id}/stage', { params: { path: { id } }, body: { stageId } })),
+    onMutate: async ({ id, stageId }) => {
+      await queryClient.cancelQueries({ queryKey: ['opportunities'] })
+      const before = queryClient.getQueryData<Schemas['Opportunity'][]>(['opportunities'])
+      queryClient.setQueryData<Schemas['Opportunity'][]>(['opportunities'], (list) =>
+        list?.map((o) => (o.id === id ? { ...o, stageId } : o)),
+      )
+      return { before }
+    },
+    onError: (_error, _move, context) => queryClient.setQueryData(['opportunities'], context?.before),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['opportunities'] }),
+        queryClient.invalidateQueries({ queryKey: ['stageHistory'] }),
+      ]),
+  })
+}
 // Note queries all live under ['notes', parentType, parentId]. Notes are
 // create-only, so there is no update or delete hook.
 

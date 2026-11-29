@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import type { Schemas } from '@/api/client'
 import { useCompanies, useOpportunities, useStages, useWorkspaceUsers } from '@/api/queries'
 import { OverdueBadge } from '@/components/Overdue'
+import { ALL_OWNERS, OwnerFilter } from '@/components/OwnerFilter'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -20,7 +21,7 @@ export function OpportunitiesPage({ workspace }: { workspace: Schemas['Workspace
   const companies = useCompanies()
   const users = useWorkspaceUsers(workspace.id)
   const [search, setSearch] = useState('')
-  const [ownerFilter, setOwnerFilter] = useState(ALL)
+  const [ownerFilter, setOwnerFilter] = useState(ALL_OWNERS)
   const [stageFilter, setStageFilter] = useState(ALL)
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: 'expectedCloseDate', descending: false })
 
@@ -33,7 +34,7 @@ export function OpportunitiesPage({ workspace }: { workspace: Schemas['Workspace
     const matching = (opportunities.data ?? []).filter(
       (o) =>
         o.name.toLowerCase().includes(needle) &&
-        (ownerFilter === ALL || o.ownerId === ownerFilter) &&
+        (ownerFilter === ALL_OWNERS || o.ownerId === ownerFilter) &&
         (stageFilter === ALL || o.stageId === stageFilter),
     )
     const sortValue = (o: Schemas['Opportunity']): number | string => {
@@ -87,19 +88,7 @@ export function OpportunitiesPage({ workspace }: { workspace: Schemas['Workspace
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <Select value={ownerFilter} onValueChange={setOwnerFilter}>
-          <SelectTrigger aria-label="Filter by Owner" className="w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>All Owners</SelectItem>
-            {users.data?.map((u) => (
-              <SelectItem key={u.id} value={u.id}>
-                {u.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <OwnerFilter users={users.data} value={ownerFilter} onChange={setOwnerFilter} />
         <Select value={stageFilter} onValueChange={setStageFilter}>
           <SelectTrigger aria-label="Filter by Stage" className="w-44">
             <SelectValue />
