@@ -28,6 +28,8 @@ import {
   Unauthorized,
   User,
   UserWithWorkspace,
+  ForecastRow,
+  UserId,
   ClosedStageNotRemovable,
   ClosedStageProbabilityFixed,
   LastOpenStage,
@@ -277,6 +279,21 @@ export class NotesGroup extends HttpApiGroup.make("notes")
   .middleware(ActingUser)
 {}
 
+/**
+ * The read-only forecast of the acting User's Workspace: the Overdue row, then
+ * the Clock's current month and the next five. `ownerId` filters every column;
+ * an Owner from another Workspace simply matches nothing.
+ */
+export class ForecastGroup extends HttpApiGroup.make("forecast")
+  .add(
+    HttpApiEndpoint.get("get", "/forecast", {
+      query: { ownerId: Schema.optionalKey(UserId) },
+      success: Schema.Array(ForecastRow)
+    })
+  )
+  .middleware(ActingUser)
+{}
+
 /** The acting User's Workspace's name and currency: Admin only, else 403. */
 export class WorkspaceSettingsGroup extends HttpApiGroup.make("workspaceSettings")
   .add(
@@ -334,6 +351,7 @@ export class Api extends HttpApi.make("crm")
   .add(OpportunityContactsGroup)
   .add(StageHistoryGroup)
   .add(NotesGroup)
+  .add(ForecastGroup)
   .add(WorkspaceSettingsGroup)
   .add(PipelineSettingsGroup)
   .prefix("/api")

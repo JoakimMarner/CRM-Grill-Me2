@@ -28,6 +28,9 @@ export function AppHeader({ user, workspace, onSignOut }: Props) {
             <a className="hover:underline" href={href({ page: 'opportunities' })}>
               Opportunities
             </a>
+            <a className="hover:underline" href={href({ page: 'forecast' })}>
+              Forecast
+            </a>
             {/* The API refuses configuration changes from non-Admins; this only hides the area. */}
             {mayConfigure(user) && (
               <a className="hover:underline" href={href({ page: 'settings' })}>

@@ -340,6 +340,26 @@ export const Note = Schema.Struct({
 }).annotate({ identifier: "Note" })
 export type Note = typeof Note.Type
 
+// ---- Forecast ----
+
+/**
+ * One row of the read-only forecast: the Overdue row (`period` "overdue") or a
+ * calendar month (`period` `YYYY-MM`). Amounts are minor units.
+ */
+export const ForecastRow = Schema.Struct({
+  /** "overdue", or the calendar month as `YYYY-MM`. */
+  period: Schema.String,
+  /** Sum of Amount of Won Opportunities with their Closed Date in the month. Absent on the Overdue row. */
+  won: Schema.optionalKey(Amount),
+  /** Sum of Amount × Win Probability of the row's Opportunities in Open Stages, rounded half up to a minor unit. */
+  weightedForecast: Amount,
+  /** Unweighted sum of Amount of the same Opportunities. */
+  openPipeline: Amount,
+  /** Won count ÷ count closed in the month, 0 to 1. Absent when none closed, on Overdue and on future months. */
+  winRate: Schema.optionalKey(Schema.Finite)
+}).annotate({ identifier: "ForecastRow" })
+export type ForecastRow = typeof ForecastRow.Type
+
 // ---- Workspace and Pipeline configuration (Admin only) ----
 
 /** A currency from the fixed list a Workspace may choose. */

@@ -15,11 +15,13 @@ import { PublicHandlers } from "./handlers/PublicHandlers.ts"
 import { SessionHandlers } from "./handlers/SessionHandlers.ts"
 import { StagesHandlers } from "./handlers/StagesHandlers.ts"
 import { StageHistoryHandlers } from "./handlers/StageHistoryHandlers.ts"
+import { ForecastHandlers } from "./handlers/ForecastHandlers.ts"
 import { PipelineSettingsHandlers } from "./handlers/PipelineSettingsHandlers.ts"
 import { WorkspaceSettingsHandlers } from "./handlers/WorkspaceSettingsHandlers.ts"
 
 export const ApiLive = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }).pipe(
   Layer.provide(StageHistoryHandlers),
+  Layer.provide(ForecastHandlers),
   Layer.provide([WorkspaceSettingsHandlers, PipelineSettingsHandlers]),
   Layer.provide([PublicHandlers, SessionHandlers, CompaniesHandlers, ContactsHandlers, StagesHandlers, OpportunitiesHandlers, NotesHandlers]),
   Layer.provide([ContactRolesHandlers, OpportunityContactsHandlers]),

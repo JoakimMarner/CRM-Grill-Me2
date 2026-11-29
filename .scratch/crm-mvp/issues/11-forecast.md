@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (Stage changes and Stage History)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Pure forecast calculator taking Opportunities, Stages, today and an optional Owner, returning the rows; no I/O
 - [ ] Won: sum of Amount for Won Opportunities with Closed Date in the month

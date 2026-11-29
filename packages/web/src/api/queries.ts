@@ -307,6 +307,14 @@ export const useAddNote = (parentType: NoteParentType, id: string) => {
   })
 }
 
+/** The forecast rows (Overdue, then six months), optionally for one Owner. Refetched whenever the page mounts. */
+export const useForecast = (ownerId: string | undefined) =>
+  useQuery({
+    queryKey: ['forecast', ownerId ?? 'all'],
+    queryFn: async () =>
+      unwrap(await api.GET('/api/forecast', { params: { query: ownerId === undefined ? {} : { ownerId } } })),
+  })
+
 // Admin settings (ticket 09). Workspace changes refresh ['me'] (header and
 // currency); Pipeline changes refresh Stages, and removals also the
 // Opportunities and Stage History they moved.

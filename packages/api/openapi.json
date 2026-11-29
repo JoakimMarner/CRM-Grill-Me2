@@ -1876,6 +1876,54 @@
         }
       }
     },
+    "/api/forecast": {
+      "get": {
+        "tags": [
+          "forecast"
+        ],
+        "operationId": "forecast.get",
+        "parameters": [
+          {
+            "name": "ownerId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "actingUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ForecastRow"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedEncoded"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspace": {
       "put": {
         "tags": [
@@ -2494,6 +2542,38 @@
         "required": [
           "name",
           "currency"
+        ],
+        "additionalProperties": false
+      },
+      "ForecastRow": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string"
+          },
+          "won": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "weightedForecast": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "openPipeline": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "winRate": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "period",
+          "weightedForecast",
+          "openPipeline"
         ],
         "additionalProperties": false
       },
@@ -3121,6 +3201,9 @@
     },
     {
       "name": "notes"
+    },
+    {
+      "name": "forecast"
     },
     {
       "name": "workspaceSettings"
