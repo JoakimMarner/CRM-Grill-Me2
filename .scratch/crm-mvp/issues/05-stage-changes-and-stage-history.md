@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 (Opportunities and the default Pipeline)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] An Opportunity's Stage can be changed to any Stage, Open or Closed, by any User
 - [ ] An Opportunity can be created directly in a Closed Stage
