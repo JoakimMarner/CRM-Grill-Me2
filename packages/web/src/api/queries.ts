@@ -341,3 +341,56 @@ export const useForecast = (ownerId: string | undefined) =>
     queryFn: async () =>
       unwrap(await api.GET('/api/forecast', { params: { query: ownerId === undefined ? {} : { ownerId } } })),
   })
+
+// Admin settings (ticket 09). Workspace changes refresh ['me'] (header and
+// currency); Pipeline changes refresh Stages, and removals also the
+// Opportunities and Stage History they moved.
+
+export const useUpdateWorkspace = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: Schemas['WorkspaceInput']) => unwrap(await api.PUT('/api/workspace', { body: input })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me'] }),
+  })
+}
+
+const useStagesMutation = <A,>(mutationFn: (arg: A) => Promise<unknown>, alsoMovesOpportunities = false) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['stages'] }),
+        ...(alsoMovesOpportunities
+          ? [
+              queryClient.invalidateQueries({ queryKey: ['opportunities'] }),
+              queryClient.invalidateQueries({ queryKey: ['stageHistory'] }),
+            ]
+          : []),
+      ]),
+  })
+}
+
+export const useAddStage = () =>
+  useStagesMutation(async (input: Schemas['StageInput']) => unwrap(await api.POST('/api/stages', { body: input })))
+
+export const useUpdateStage = () =>
+  useStagesMutation(async ({ id, input }: { id: string; input: Schemas['StageInput'] }) =>
+    unwrap(await api.PUT('/api/stages/{id}', { params: { path: { id } }, body: input })),
+  )
+
+export const useReorderStages = () =>
+  useStagesMutation(async (openStageIds: string[]) =>
+    unwrap(await api.PUT('/api/stages/order', { body: { openStageIds } })),
+  )
+
+export const useRemoveStage = () =>
+  useStagesMutation(
+    async ({ id, targetStageId }: { id: string; targetStageId?: string }) =>
+      unwrap(
+        await api.DELETE('/api/stages/{id}', {
+          params: { path: { id }, query: targetStageId === undefined ? {} : { targetStageId } },
+        }),
+      ),
+    true,
+  )

@@ -14,3 +14,6 @@ interface Created {
 
 /** Deletes are allowed for the record's Creator or any Admin. */
 export const mayDelete = (user: Actor, record: Created): boolean => user.isAdmin || record.createdBy === user.id
+
+/** Only Admins may change their Workspace's configuration: Stages, Contact Roles, name and currency. */
+export const mayConfigure = (user: Actor): boolean => user.isAdmin

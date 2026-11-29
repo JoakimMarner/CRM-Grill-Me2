@@ -14,6 +14,7 @@ import { LoginPage } from '@/pages/LoginPage'
 import { OpportunitiesPage } from '@/pages/OpportunitiesPage'
 import { EditOpportunityPage, NewOpportunityPage } from '@/pages/OpportunityFormPage'
 import { OpportunityPage } from '@/pages/OpportunityPage'
+import { SettingsPage } from '@/pages/SettingsPage'
 import { type Route, useRoute } from '@/router'
 import { ForecastPage } from '@/pages/ForecastPage'
 
@@ -88,5 +89,7 @@ function Page({ route, user, workspace }: { route: Route; user: Schemas['User'];
       return <BoardPage workspace={workspace} />
     case 'forecast':
       return <ForecastPage workspace={workspace} />
+    case 'settings':
+      return <SettingsPage user={user} workspace={workspace} />
   }
 }

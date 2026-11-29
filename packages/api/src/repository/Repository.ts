@@ -25,14 +25,27 @@ import type {
   UserId,
   UserWithWorkspace,
   Workspace,
-  WorkspaceId
+  WorkspaceId,
+  CalendarDate,
+  StageId
 } from "@crm/domain"
+import { StageHistoryEntryId } from "@crm/domain"
 import { Context, Effect, Layer, Option, Ref } from "effect"
+import { randomUUID } from "node:crypto"
 import type { Dataset } from "./Dataset.ts"
 
 export interface WorkspaceChanges {
   readonly name?: string
   readonly currency?: CurrencyCode
+}
+
+/** Where a removed Stage's Opportunities go, and who moved them when. */
+export interface StageReassignment {
+  readonly toStageId: StageId
+  /** Used when the target is a Closed Stage. */
+  readonly closedDate: CalendarDate
+  readonly changedBy: UserId
+  readonly changedAt: string
 }
 
 export class Repository extends Context.Service<Repository, {
@@ -142,6 +155,36 @@ export class Repository extends Context.Service<Repository, {
   ) => Effect.Effect<ReadonlyArray<Note>>
   /** Stores a new Note in its own `workspaceId`. Notes are never updated or deleted on their own. */
   readonly insertNote: (note: Note) => Effect.Effect<void>
+
+  // -- Pipeline configuration. Positions are renumbered on every change, so
+  //    Open Stages are 1..n in order and the Closed Stages always follow. --
+  /** Adds an Open Stage after the existing Open Stages and returns it. */
+  readonly addOpenStage: (
+    workspaceId: WorkspaceId,
+    stage: { readonly id: StageId; readonly name: string; readonly winProbability: number }
+  ) => Effect.Effect<Stage>
+  /** Sets a Stage's name and Win Probability; none if not in this Workspace. */
+  readonly updateStage: (
+    workspaceId: WorkspaceId,
+    id: StageId,
+    fields: { readonly name: string; readonly winProbability: number }
+  ) => Effect.Effect<Option.Option<Stage>>
+  /** Puts the Open Stages in this order (the caller passes each exactly once); returns the Pipeline. */
+  readonly reorderOpenStages: (
+    workspaceId: WorkspaceId,
+    openStageIds: ReadonlyArray<StageId>
+  ) => Effect.Effect<ReadonlyArray<Stage>>
+  /**
+   * Removes a Stage in one write. Its Opportunities move to `reassignment.toStageId`
+   * (Closed Date set to `closedDate` for a Closed target, cleared for an Open one),
+   * each getting a Stage History entry by `changedBy`. Returns false if there was
+   * no such Stage in this Workspace.
+   */
+  readonly removeStage: (
+    workspaceId: WorkspaceId,
+    id: StageId,
+    reassignment?: StageReassignment
+  ) => Effect.Effect<boolean>
 }>()("crm/Repository") {
   /** In-memory implementation (tests). */
   static readonly layerMemory = (initial: Dataset) =>
@@ -330,9 +373,86 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
           .reverse()
           .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
       ),
-    insertNote: (note) => store.modify((data) => [undefined, { ...data, notes: [...data.notes, note] }])
+    insertNote: (note) => store.modify((data) => [undefined, { ...data, notes: [...data.notes, note] }]),
+
+    addOpenStage: (workspaceId, fields) =>
+      store.modify((data) => {
+        const stage: Stage = { ...fields, workspaceId, position: 0, kind: "open" }
+        const pipeline = pipelineOf(data, workspaceId)
+        const next = withPipeline(data, workspaceId, [
+          ...pipeline.filter((s) => s.kind === "open"),
+          stage,
+          ...pipeline.filter((s) => s.kind !== "open")
+        ])
+        return [pipelineOf(next, workspaceId).find((s) => s.id === stage.id)!, next]
+      }),
+    updateStage: (workspaceId, id, fields) =>
+      store.modify((data) => {
+        const current = data.stages.find((s) => s.workspaceId === workspaceId && s.id === id)
+        if (current === undefined) return [Option.none(), data]
+        const updated: Stage = { ...current, ...fields }
+        return [Option.some(updated), { ...data, stages: data.stages.map((s) => (s === current ? updated : s)) }]
+      }),
+    reorderOpenStages: (workspaceId, openStageIds) =>
+      store.modify((data) => {
+        const pipeline = pipelineOf(data, workspaceId)
+        const open = openStageIds.flatMap((id) => pipeline.filter((s) => s.kind === "open" && s.id === id))
+        const next = withPipeline(data, workspaceId, [...open, ...pipeline.filter((s) => s.kind !== "open")])
+        return [pipelineOf(next, workspaceId), next]
+      }),
+    removeStage: (workspaceId, id, reassignment) =>
+      store.modify((data) => {
+        const pipeline = pipelineOf(data, workspaceId)
+        const removed = pipeline.find((s) => s.id === id)
+        if (removed === undefined) return [false, data]
+        const target = pipeline.find((s) => s.id === reassignment?.toStageId)
+        const history: Array<StageHistoryEntry> = []
+        const opportunities = data.opportunities.map((o) => {
+          if (o.workspaceId !== workspaceId || o.stageId !== id) return o
+          // The caller always supplies a target when the Stage holds Opportunities.
+          if (target === undefined || reassignment === undefined) return o
+          const { closedDate: _, ...rest } = o
+          const updated: Opportunity = {
+            ...rest,
+            stageId: target.id,
+            ...(target.kind === "open" ? {} : { closedDate: reassignment.closedDate }),
+            updatedAt: reassignment.changedAt
+          }
+          history.push({
+            id: StageHistoryEntryId.make(`sh-${randomUUID()}`),
+            workspaceId,
+            opportunityId: o.id,
+            fromStageId: removed.id,
+            fromStageName: removed.name,
+            toStageId: target.id,
+            toStageName: target.name,
+            changedAt: reassignment.changedAt,
+            changedBy: reassignment.changedBy
+          })
+          return updated
+        })
+        const next = withPipeline(
+          { ...data, opportunities, stageHistory: [...data.stageHistory, ...history] },
+          workspaceId,
+          pipeline.filter((s) => s !== removed)
+        )
+        return [true, next]
+      })
   })
 }
+
+/** One Workspace's Stages, ordered by position. */
+const pipelineOf = (data: Dataset, workspaceId: WorkspaceId) =>
+  data.stages.filter((s) => s.workspaceId === workspaceId).sort((a, b) => a.position - b.position)
+
+/** Replaces one Workspace's Stages with `ordered`, renumbering positions 1..n. */
+const withPipeline = (data: Dataset, workspaceId: WorkspaceId, ordered: ReadonlyArray<Stage>): Dataset => ({
+  ...data,
+  stages: [
+    ...data.stages.filter((s) => s.workspaceId !== workspaceId),
+    ...ordered.map((s, i) => ({ ...s, position: i + 1 }))
+  ]
+})
 
 /**
  * Drops every Contact link that no longer holds: its Contact or Opportunity is

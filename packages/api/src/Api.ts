@@ -29,7 +29,18 @@ import {
   User,
   UserWithWorkspace,
   ForecastRow,
-  UserId
+  UserId,
+  ClosedStageNotRemovable,
+  ClosedStageProbabilityFixed,
+  LastOpenStage,
+  StageId,
+  StageInput,
+  StageNameTaken,
+  StageOrder,
+  StageOrderMismatch,
+  TargetStageRequired,
+  Workspace,
+  WorkspaceInput
 } from "@crm/domain"
 import { Context, Schema } from "effect"
 import {
@@ -283,6 +294,52 @@ export class ForecastGroup extends HttpApiGroup.make("forecast")
   .middleware(ActingUser)
 {}
 
+/** The acting User's Workspace's name and currency: Admin only, else 403. */
+export class WorkspaceSettingsGroup extends HttpApiGroup.make("workspaceSettings")
+  .add(
+    HttpApiEndpoint.put("update", "/workspace", {
+      payload: WorkspaceInput,
+      success: Workspace,
+      error: Forbidden
+    })
+  )
+  .middleware(ActingUser)
+{}
+
+/**
+ * Pipeline configuration: Admin only, else 403 (checked before anything else).
+ * Open Stages can be added, renamed, re-weighted, reordered and removed;
+ * Closed Stages can only be renamed. Listing Stages is in the `stages` group.
+ */
+export class PipelineSettingsGroup extends HttpApiGroup.make("pipelineSettings")
+  .add(
+    HttpApiEndpoint.post("create", "/stages", {
+      payload: StageInput,
+      success: Stage.pipe(HttpApiSchema.status(201)),
+      error: [Forbidden, StageNameTaken]
+    }),
+    HttpApiEndpoint.put("reorder", "/stages/order", {
+      payload: StageOrder,
+      success: Schema.Array(Stage),
+      error: [Forbidden, StageOrderMismatch]
+    }),
+    HttpApiEndpoint.put("update", "/stages/:id", {
+      params: { id: StageId },
+      payload: StageInput,
+      success: Stage,
+      error: [Forbidden, NotFound, StageNameTaken, ClosedStageProbabilityFixed]
+    }),
+    /** An Open Stage that holds Opportunities needs `targetStageId`: they move there. */
+    HttpApiEndpoint.delete("remove", "/stages/:id", {
+      params: { id: StageId },
+      query: { targetStageId: Schema.optionalKey(StageId) },
+      success: HttpApiSchema.NoContent,
+      error: [Forbidden, NotFound, ClosedStageNotRemovable, LastOpenStage, TargetStageRequired]
+    })
+  )
+  .middleware(ActingUser)
+{}
+
 export class Api extends HttpApi.make("crm")
   .add(PublicGroup)
   .add(SessionGroup)
@@ -295,6 +352,8 @@ export class Api extends HttpApi.make("crm")
   .add(StageHistoryGroup)
   .add(NotesGroup)
   .add(ForecastGroup)
+  .add(WorkspaceSettingsGroup)
+  .add(PipelineSettingsGroup)
   .prefix("/api")
   .annotateMerge(OpenApi.annotations({ title: "CRM API", version: "0.0.1" }))
 {}

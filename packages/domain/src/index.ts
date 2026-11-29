@@ -2,6 +2,7 @@
 // The API uses these at runtime; the web app only `import type`s from here,
 // so no Effect code reaches its bundle. Terms follow GLOSSARY.md.
 import { Schema } from "effect"
+import { CURRENCIES } from "./currencies.ts"
 
 // ---- ids ----
 
@@ -358,3 +359,79 @@ export const ForecastRow = Schema.Struct({
   winRate: Schema.optionalKey(Schema.Finite)
 }).annotate({ identifier: "ForecastRow" })
 export type ForecastRow = typeof ForecastRow.Type
+
+// ---- Workspace and Pipeline configuration (Admin only) ----
+
+/** A currency from the fixed list a Workspace may choose. */
+export const SupportedCurrency = Schema.Literals(CURRENCIES)
+
+/**
+ * Workspace settings payload: a full replacement of name and currency.
+ * Changing the currency relabels Amounts; it never converts them.
+ */
+export const WorkspaceInput = Schema.Struct({
+  /** Required; must contain a non-space character. */
+  name: Schema.NonEmptyString.check(Schema.isPattern(/\S/)),
+  currency: SupportedCurrency
+}).annotate({ identifier: "WorkspaceInput" })
+export type WorkspaceInput = typeof WorkspaceInput.Type
+
+/**
+ * New Open Stage payload (added after the existing Open Stages), and the Stage
+ * update payload. A Closed Stage's Win Probability is fixed, so an update may
+ * only resend it unchanged.
+ */
+export const StageInput = Schema.Struct({
+  /** Required, unique within the Workspace (ignoring case and surrounding spaces). */
+  name: Schema.NonEmptyString.check(Schema.isPattern(/\S/)),
+  winProbability: WinProbability
+}).annotate({ identifier: "StageInput" })
+export type StageInput = typeof StageInput.Type
+
+/** Reorder payload: every Open Stage's id, exactly once, in the new order. */
+export const StageOrder = Schema.Struct({
+  openStageIds: Schema.Array(StageId)
+}).annotate({ identifier: "StageOrder" })
+export type StageOrder = typeof StageOrder.Type
+
+/** Another Stage in the Workspace already has this name. */
+export class StageNameTaken extends Schema.TaggedError<StageNameTaken>()(
+  "StageNameTaken",
+  { name: Schema.String },
+  { httpApiStatus: 409 }
+) {}
+
+/** Won is fixed at 100%, Lost and Cancelled at 0%. */
+export class ClosedStageProbabilityFixed extends Schema.TaggedError<ClosedStageProbabilityFixed>()(
+  "ClosedStageProbabilityFixed",
+  { stageId: StageId, winProbability: WinProbability },
+  { httpApiStatus: 409 }
+) {}
+
+/** Won, Lost and Cancelled can be renamed but never removed. */
+export class ClosedStageNotRemovable extends Schema.TaggedError<ClosedStageNotRemovable>()(
+  "ClosedStageNotRemovable",
+  { stageId: StageId },
+  { httpApiStatus: 409 }
+) {}
+
+/** The Pipeline must always keep at least one Open Stage. */
+export class LastOpenStage extends Schema.TaggedError<LastOpenStage>()(
+  "LastOpenStage",
+  { stageId: StageId },
+  { httpApiStatus: 409 }
+) {}
+
+/** Removing a Stage that holds Opportunities needs another Stage to move them to. */
+export class TargetStageRequired extends Schema.TaggedError<TargetStageRequired>()(
+  "TargetStageRequired",
+  { stageId: StageId, opportunities: Schema.Int },
+  { httpApiStatus: 409 }
+) {}
+
+/** A reorder must list every Open Stage exactly once, and nothing else. */
+export class StageOrderMismatch extends Schema.TaggedError<StageOrderMismatch>()(
+  "StageOrderMismatch",
+  { openStageIds: Schema.Array(StageId) },
+  { httpApiStatus: 409 }
+) {}
