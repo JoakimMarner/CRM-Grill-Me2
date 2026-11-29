@@ -27,7 +27,9 @@ import {
   StageHistoryEntry,
   Unauthorized,
   User,
-  UserWithWorkspace
+  UserWithWorkspace,
+  ForecastRow,
+  UserId
 } from "@crm/domain"
 import { Context, Schema } from "effect"
 import {
@@ -266,6 +268,21 @@ export class NotesGroup extends HttpApiGroup.make("notes")
   .middleware(ActingUser)
 {}
 
+/**
+ * The read-only forecast of the acting User's Workspace: the Overdue row, then
+ * the Clock's current month and the next five. `ownerId` filters every column;
+ * an Owner from another Workspace simply matches nothing.
+ */
+export class ForecastGroup extends HttpApiGroup.make("forecast")
+  .add(
+    HttpApiEndpoint.get("get", "/forecast", {
+      query: { ownerId: Schema.optionalKey(UserId) },
+      success: Schema.Array(ForecastRow)
+    })
+  )
+  .middleware(ActingUser)
+{}
+
 export class Api extends HttpApi.make("crm")
   .add(PublicGroup)
   .add(SessionGroup)
@@ -277,6 +294,7 @@ export class Api extends HttpApi.make("crm")
   .add(OpportunityContactsGroup)
   .add(StageHistoryGroup)
   .add(NotesGroup)
+  .add(ForecastGroup)
   .prefix("/api")
   .annotateMerge(OpenApi.annotations({ title: "CRM API", version: "0.0.1" }))
 {}

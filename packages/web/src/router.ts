@@ -16,6 +16,8 @@ export type Route =
   | { page: 'newOpportunity' }
   | { page: 'opportunity'; id: string }
   | { page: 'editOpportunity'; id: string }
+  | { page: 'board' }
+  | { page: 'forecast' }
 
 export const href = (route: Route): string => {
   switch (route.page) {
@@ -43,6 +45,10 @@ export const href = (route: Route): string => {
       return `#/opportunities/${encodeURIComponent(route.id)}`
     case 'editOpportunity':
       return `#/opportunities/${encodeURIComponent(route.id)}/edit`
+    case 'board':
+      return '#/board'
+    case 'forecast':
+      return '#/forecast'
   }
 }
 
@@ -64,6 +70,8 @@ const parse = (hash: string): Route => {
   if (section === 'opportunities' && id && action === 'edit') return { page: 'editOpportunity', id }
   if (section === 'opportunities' && id) return { page: 'opportunity', id }
   if (section === 'opportunities') return { page: 'opportunities' }
+  if (section === 'board') return { page: 'board' }
+  if (section === 'forecast') return { page: 'forecast' }
   return { page: 'companies' }
 }
 
