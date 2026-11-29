@@ -2,6 +2,9 @@ import { expect, type Locator, type Page, test } from "@playwright/test"
 import { API_PORT } from "./support/ports.ts"
 import { signIn } from "./support/session.ts"
 
+/** The UTC date `days` before today. */
+const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+
 /** Picks an option in the shadcn Select labelled `label`. */
 const choose = async (page: Page, label: string, option: string) => {
   await page.getByRole("combobox", { name: label }).click()
@@ -29,14 +32,19 @@ const count = (col: Locator) => col.getByTestId("column-count")
 const total = (col: Locator) => col.getByTestId("column-total")
 const minorUnits = async (amount: Locator) => Number((await amount.innerText()).replace(/\D/g, ""))
 
-/** dnd-kit's PointerSensor needs real mouse steps; `dragTo` is unreliable with its activation distance. */
+/**
+ * dnd-kit's PointerSensor needs real mouse steps; `dragTo` is unreliable with its activation distance.
+ * Columns are as tall as the longest one, so the card is dropped level with where it started: with the
+ * full demo seed a new card sits low in its column, maybe below the column tops on screen.
+ */
 const drag = async (page: Page, from: Locator, to: Locator) => {
+  await from.scrollIntoViewIfNeeded()
   const a = (await from.boundingBox())!
   const b = (await to.boundingBox())!
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
   await page.mouse.down()
   await page.mouse.move(a.x + a.width / 2 + 10, a.y + a.height / 2, { steps: 5 })
-  await page.mouse.move(b.x + b.width / 2, b.y + 40, { steps: 15 })
+  await page.mouse.move(b.x + b.width / 2, a.y + a.height / 2, { steps: 15 })
   await page.mouse.up()
 }
 
@@ -60,7 +68,7 @@ test("the board shows one column per Stage, Open Stages in order, then Won, Lost
   await expect(mersey).toContainText("Mersey Energy")
   await expect(mersey).toContainText("£150,000.00")
   await expect(mersey).toContainText("Tom Reid")
-  await expect(mersey).toContainText("2026-02-06")
+  await expect(mersey).toContainText(daysAgo(37)) // the seed dates it relative to the reset day
   await expect(mersey).toContainText("Overdue")
 })
 

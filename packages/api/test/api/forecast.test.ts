@@ -2,9 +2,14 @@ import { assert, describe, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { type TestApi, TestApi as Harness } from "../support/TestApi.ts"
 
-// Seeded Harbour records (see seed.ts). The default clock is 2026-03-15.
-// Harbour's Overdue deals at that date: Dover depot scheduling (Tom, Discover 20%, 2,400,000)
-// and Mersey smart meters (Tom, Negotiate 90%, 15,000,000). Nothing else falls in Mar-Aug 2026.
+// Seeded Harbour records (see seed.ts; its dates are relative to the Clock's day, 2026-03-15 by default).
+// Overdue: Dover depot scheduling (Tom, Discover 20%, 2,400,000), Mersey smart meters (Tom, Negotiate 90%,
+// 15,000,000) and Highland Outdoor web shop (Grace, Demo / Present 40%, 2,600,000).
+// Rest of March: Caledonian export compliance (Oliver, Negotiate 90%, 2,950,000) and Fenland crop drones
+// (Tom, Propose 60%, 4,100,000). April: Caledonian visitor centre tickets (Tom, Discover 20%, 650,000),
+// Dover fleet telematics (Tom, Negotiate 90%, 5,250,000), Solent charter platform (Grace, Negotiate 90%, 3,200,000).
+// Closed in March: only Solent dealer portal (Grace, Won today, 2,300,000).
+// Nordlicht closed in March: only Hansa Medien newsletter platform (Anna, Won today, 980,000).
 const BRISTOL = "co-hp-bristol-boatworks"
 const WON = "st-ws-harbour-won"
 const LOST = "st-ws-harbour-lost"
@@ -47,10 +52,16 @@ describe("GET /api/forecast", () => {
       ])
       assert.deepStrictEqual(rowOf(rows, "overdue"), {
         period: "overdue",
-        weightedForecast: 13_980_000,
-        openPipeline: 17_400_000
+        weightedForecast: 15_020_000,
+        openPipeline: 20_000_000
       })
-      assert.deepStrictEqual(rowOf(rows, "2026-03"), { period: "2026-03", won: 0, weightedForecast: 0, openPipeline: 0 })
+      assert.deepStrictEqual(rowOf(rows, "2026-03"), {
+        period: "2026-03",
+        won: 2_300_000,
+        weightedForecast: 5_115_000,
+        openPipeline: 7_050_000,
+        winRate: 1
+      })
     }))
 
   it.effect("counts a deal closed as Won today in the current month's Won and Win Rate", () =>
@@ -60,8 +71,8 @@ describe("GET /api/forecast", () => {
       assert.deepStrictEqual(rowOf(yield* forecast(api, "u-grace"), "2026-04"), {
         period: "2026-04",
         won: 0,
-        weightedForecast: 60_000,
-        openPipeline: 100_000
+        weightedForecast: 7_735_000 + 60_000,
+        openPipeline: 9_100_000 + 100_000
       })
 
       const moved = yield* api.request("PUT", `/api/opportunities/${deal.id}/stage`, {
@@ -74,12 +85,17 @@ describe("GET /api/forecast", () => {
       const rows = yield* forecast(api, "u-grace")
       assert.deepStrictEqual(rowOf(rows, "2026-03"), {
         period: "2026-03",
-        won: 100_000,
-        weightedForecast: 0,
-        openPipeline: 0,
-        winRate: 0.5
+        won: 2_300_000 + 100_000,
+        weightedForecast: 5_115_000,
+        openPipeline: 7_050_000,
+        winRate: 2 / 3
       })
-      assert.deepStrictEqual(rowOf(rows, "2026-04"), { period: "2026-04", won: 0, weightedForecast: 0, openPipeline: 0 })
+      assert.deepStrictEqual(rowOf(rows, "2026-04"), {
+        period: "2026-04",
+        won: 0,
+        weightedForecast: 7_735_000,
+        openPipeline: 9_100_000
+      })
     }))
 
   it.effect("takes today from the Clock as a UTC date", () =>
@@ -87,9 +103,9 @@ describe("GET /api/forecast", () => {
       const api = yield* Harness.make({ now: "2026-02-28T23:30:00Z" })
       const rows = yield* forecast(api, "u-tom")
       assert.strictEqual(rows[1]!.period, "2026-02")
-      // Fenland soil sensors, Won on 2026-02-11 (Tom); Dover depot (2026-02-20) is Overdue, Mersey (2026-02-06) too.
-      assert.strictEqual(rowOf(rows, "2026-02")!.won, 2_750_000)
-      assert.strictEqual(rowOf(rows, "overdue")!.openPipeline, 17_400_000)
+      // The seed is applied on 2026-02-28 too: Solent dealer portal is Won "today", in February.
+      assert.strictEqual(rowOf(rows, "2026-02")!.won, 2_300_000)
+      assert.strictEqual(rowOf(rows, "overdue")!.openPipeline, 20_000_000)
     }))
 
   it.effect("filters every column by Owner", () =>
@@ -99,8 +115,8 @@ describe("GET /api/forecast", () => {
       yield* create(api, "u-tom", { stageId: WON, amount: 7_000 })
 
       const grace = yield* forecast(api, "u-tom", "?ownerId=u-grace")
-      assert.deepStrictEqual(rowOf(grace, "overdue"), { period: "overdue", weightedForecast: 0, openPipeline: 0 })
-      assert.strictEqual(rowOf(grace, "2026-03")!.won, 100_000)
+      assert.deepStrictEqual(rowOf(grace, "overdue"), { period: "overdue", weightedForecast: 1_040_000, openPipeline: 2_600_000 })
+      assert.strictEqual(rowOf(grace, "2026-03")!.won, 2_300_000 + 100_000)
 
       const tom = yield* forecast(api, "u-grace", "?ownerId=u-tom")
       assert.strictEqual(rowOf(tom, "overdue")!.openPipeline, 17_400_000)
@@ -113,9 +129,9 @@ describe("GET /api/forecast", () => {
       yield* create(api, "u-lukas", { stageId: NORDLICHT_WON, companyId: "co-nl-alpenblick" })
 
       const harbour = yield* forecast(api, "u-tom")
-      assert.strictEqual(rowOf(harbour, "2026-03")!.won, 0)
-      assert.strictEqual(rowOf(harbour, "overdue")!.openPipeline, 17_400_000)
-      assert.strictEqual(rowOf(yield* forecast(api, "u-mia"), "2026-03")!.won, 100_000)
+      assert.strictEqual(rowOf(harbour, "2026-03")!.won, 2_300_000)
+      assert.strictEqual(rowOf(harbour, "overdue")!.openPipeline, 20_000_000)
+      assert.strictEqual(rowOf(yield* forecast(api, "u-mia"), "2026-03")!.won, 980_000 + 100_000)
 
       // Another Workspace's Owner matches nothing here.
       const filtered = yield* forecast(api, "u-tom", "?ownerId=u-lukas")

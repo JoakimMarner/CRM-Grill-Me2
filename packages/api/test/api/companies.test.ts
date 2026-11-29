@@ -69,6 +69,7 @@ describe("companies", () => {
   it.effect("lets any User edit any Company, replacing its fields and keeping its Creator", () =>
     Effect.gen(function*() {
       const api = yield* TestApi.make()
+      const seeded = yield* api.get(`/api/companies/${HARBOUR_COMPANY}`, { as: "u-tom" })
       // Tom edits a Company Grace created; omitting a field clears it.
       const res = yield* api.request("PUT", `/api/companies/${HARBOUR_COMPANY}`, {
         as: "u-tom",
@@ -83,7 +84,7 @@ describe("companies", () => {
         industry: "Shipbuilding",
         city: "Bristol",
         createdBy: "u-grace",
-        createdAt: "2026-01-12T09:00:00.000Z",
+        createdAt: seeded.body.createdAt,
         updatedAt: "2026-03-15T12:00:00.000Z"
       })
       assert.deepStrictEqual((yield* api.get(`/api/companies/${HARBOUR_COMPANY}`, { as: "u-tom" })).body, res.body)

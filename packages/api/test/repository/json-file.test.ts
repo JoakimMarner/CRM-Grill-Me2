@@ -6,7 +6,8 @@ import os from "node:os"
 import path from "node:path"
 import { JsonFileRepository } from "../../src/repository/JsonFileRepository.ts"
 import { Repository } from "../../src/repository/Repository.ts"
-import { seed } from "../../src/seed.ts"
+import { makeSeed } from "../../src/seed.ts"
+import { DEFAULT_NOW } from "../support/TestApi.ts"
 import { repositoryContract } from "./contract.ts"
 
 const nordlicht = WorkspaceId.make("ws-nordlicht")
@@ -16,7 +17,7 @@ const seededDataFile = Effect.acquireRelease(
   Effect.sync(() => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "crm-repo-"))
     const file = path.join(dir, "data.json")
-    JsonFileRepository.writeDatasetSync(file, seed)
+    JsonFileRepository.writeDatasetSync(file, makeSeed(new Date(DEFAULT_NOW)))
     return file
   }),
   (file) => Effect.sync(() => fs.rmSync(path.dirname(file), { recursive: true, force: true }))
