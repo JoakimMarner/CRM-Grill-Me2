@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Companies)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Every Workspace (seed and any new one) has Open Stages Qualify 10%, Discover 20%, Demo / Present 40%, Propose 60%, Negotiate 90%, followed by Won 100%, Lost 0%, Cancelled 0%; a read endpoint lists them in order
 - [x] Opportunity has name, Amount (integer minor units), Expected Close Date (calendar date), Stage, Owner, Company, Creator
@@ -17,3 +17,7 @@
 - [x] Company detail page lists its Opportunities
 - [x] Seed adds Opportunities across Open Stages, Owners and Expected Close Dates, including some Overdue
 - [x] API tests cover CRUD, Owner and Company rules, delete permissions, cross-Workspace 404, default Stages, and the updated Company delete block
+
+## Comments
+
+Creating an Opportunity in a Closed Stage currently returns 409. Ticket 05 must allow it, so backfilled closed deals work (story 33).
