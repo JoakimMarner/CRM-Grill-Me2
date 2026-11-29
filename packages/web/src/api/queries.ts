@@ -238,3 +238,47 @@ export const useUnlinkContact = (opportunityId: string) => {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['opportunityContacts'] }),
   })
 }
+
+// Note queries all live under ['notes', parentType, parentId]. Notes are
+// create-only, so there is no update or delete hook.
+
+export type NoteParentType = Schemas['Note']['parentType']
+
+const listNotes = async (parentType: NoteParentType, id: string) => {
+  const params = { params: { path: { id } } }
+  switch (parentType) {
+    case 'company':
+      return unwrap(await api.GET('/api/companies/{id}/notes', params))
+    case 'contact':
+      return unwrap(await api.GET('/api/contacts/{id}/notes', params))
+    case 'opportunity':
+      return unwrap(await api.GET('/api/opportunities/{id}/notes', params))
+  }
+}
+
+const createNote = async (parentType: NoteParentType, id: string, body: Schemas['NoteInput']) => {
+  const params = { params: { path: { id } }, body }
+  switch (parentType) {
+    case 'company':
+      return unwrap(await api.POST('/api/companies/{id}/notes', params))
+    case 'contact':
+      return unwrap(await api.POST('/api/contacts/{id}/notes', params))
+    case 'opportunity':
+      return unwrap(await api.POST('/api/opportunities/{id}/notes', params))
+  }
+}
+
+/** The Notes on one Company, Contact or Opportunity, newest first. */
+export const useNotes = (parentType: NoteParentType, id: string) =>
+  useQuery({
+    queryKey: ['notes', parentType, id],
+    queryFn: () => listNotes(parentType, id),
+  })
+
+export const useAddNote = (parentType: NoteParentType, id: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: Schemas['NoteInput']) => createNote(parentType, id, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notes', parentType, id] }),
+  })
+}

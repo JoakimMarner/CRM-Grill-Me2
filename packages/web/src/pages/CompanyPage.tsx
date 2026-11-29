@@ -2,6 +2,7 @@ import { mayDelete } from '@crm/domain/access'
 import { ApiError, type Schemas } from '@/api/client'
 import { useCompany, useCompanyContacts, useDeleteCompany, useOpportunities, useStages, useUsers } from '@/api/queries'
 import { OverdueBadge } from '@/components/Overdue'
+import { NotesTimeline } from '@/components/NotesTimeline'
 import { Button } from '@/components/ui/button'
 import { contactName } from '@/lib/contact'
 import { formatAmount } from '@/lib/money'
@@ -88,6 +89,7 @@ export function CompanyPage({ id, user, workspace }: Props) {
       {creator && <p className="text-sm text-muted-foreground">Created by {creator}</p>}
       <CompanyContacts companyId={id} />
       <CompanyOpportunities companyId={id} currency={workspace.currency} />
+      <NotesTimeline parentType="company" parentId={id} workspaceId={workspace.id} />
     </section>
   )
 }

@@ -3,6 +3,7 @@ import { ApiError, type Schemas } from '@/api/client'
 import { useCompanies, useDeleteOpportunity, useOpportunity, useStages, useWorkspaceUsers } from '@/api/queries'
 import { OpportunityContacts } from '@/components/OpportunityContacts'
 import { OverdueBadge } from '@/components/Overdue'
+import { NotesTimeline } from '@/components/NotesTimeline'
 import { Button } from '@/components/ui/button'
 import { formatAmount } from '@/lib/money'
 import { href, navigate } from '@/router'
@@ -74,6 +75,7 @@ export function OpportunityPage({ id, user, workspace }: Props) {
       </dl>
       {nameOf(o.createdBy) && <p className="text-sm text-muted-foreground">Created by {nameOf(o.createdBy)}</p>}
       <OpportunityContacts opportunity={o} />
+      <NotesTimeline parentType="opportunity" parentId={id} workspaceId={workspace.id} />
     </section>
   )
 }

@@ -272,3 +272,35 @@ export class ContactAlreadyLinked extends Schema.TaggedError<ContactAlreadyLinke
   { contactId: ContactId, opportunityId: OpportunityId },
   { httpApiStatus: 409 }
 ) {}
+
+// ---- Notes ----
+
+export const NoteId = Schema.String.pipe(Schema.brand("NoteId"))
+export type NoteId = typeof NoteId.Type
+
+/** Which kind of record a Note is written on. */
+export const NoteParentType = Schema.Literals(["company", "contact", "opportunity"])
+export type NoteParentType = typeof NoteParentType.Type
+
+const noteFields = {
+  /** Required; must contain a non-space character. */
+  text: Schema.NonEmptyString.check(Schema.isPattern(/\S/))
+}
+
+/** Create payload. There is no update payload: a Note can never be changed. */
+export const NoteInput = Schema.Struct(noteFields).annotate({ identifier: "NoteInput" })
+export type NoteInput = typeof NoteInput.Type
+
+/** A permanent piece of text on exactly one Company, Contact or Opportunity. */
+export const Note = Schema.Struct({
+  id: NoteId,
+  workspaceId: WorkspaceId,
+  ...noteFields,
+  /** The Author: the User who wrote it. */
+  authorId: UserId,
+  parentType: NoteParentType,
+  /** The Company, Contact or Opportunity it is on, in the same Workspace. */
+  parentId: Schema.String,
+  createdAt: Schema.String
+}).annotate({ identifier: "Note" })
+export type Note = typeof Note.Type

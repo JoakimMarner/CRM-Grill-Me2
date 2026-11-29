@@ -2,6 +2,7 @@ import { mayDelete } from '@crm/domain/access'
 import { ApiError, type Schemas } from '@/api/client'
 import { useCompany, useContact, useDeleteContact, useUsers } from '@/api/queries'
 import { ContactOpportunities } from '@/components/ContactOpportunities'
+import { NotesTimeline } from '@/components/NotesTimeline'
 import { Button } from '@/components/ui/button'
 import { contactName } from '@/lib/contact'
 import { href, navigate } from '@/router'
@@ -61,6 +62,7 @@ export function ContactPage({ id, user }: { id: string; user: Schemas['User'] })
       </dl>
       <CreatedBy userId={c.createdBy} />
       <ContactOpportunities contactId={id} />
+      <NotesTimeline parentType="contact" parentId={id} workspaceId={user.workspaceId} />
     </section>
   )
 }

@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Contacts), 04 (Opportunities and the default Pipeline)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Note has text, author (acting User), created date, and exactly one parent: a Company, Contact or Opportunity in the same Workspace
 - [ ] Create and list endpoints per parent; no update or delete endpoints exist
