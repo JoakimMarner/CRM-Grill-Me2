@@ -9,10 +9,13 @@ import type {
   Contact,
   ContactId,
   ContactInput,
+  ContactRole,
+  ContactRoleId,
   CurrencyCode,
   Note,
   NoteParentType,
   Opportunity,
+  OpportunityContact,
   OpportunityId,
   OpportunityInput,
   Stage,
@@ -110,6 +113,27 @@ export class Repository extends Context.Service<Repository, {
   /** Appends an entry in its own `workspaceId`. */
   readonly insertStageHistoryEntry: (entry: StageHistoryEntry) => Effect.Effect<void>
 
+  /** The Workspace's Contact Roles, in list order (Stakeholder first). */
+  readonly listContactRoles: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<ContactRole>>
+
+  /** Every Contact link on the Workspace's Opportunities. */
+  readonly listOpportunityContacts: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<OpportunityContact>>
+  /** Stores a new link in its own `workspaceId`. */
+  readonly insertOpportunityContact: (link: OpportunityContact) => Effect.Effect<void>
+  /** Gives a link another Contact Role; none if there is no such link in this Workspace. */
+  readonly updateOpportunityContactRole: (
+    workspaceId: WorkspaceId,
+    opportunityId: OpportunityId,
+    contactId: ContactId,
+    contactRoleId: ContactRoleId
+  ) => Effect.Effect<Option.Option<OpportunityContact>>
+  /** Returns false if there was no such link in this Workspace. */
+  readonly deleteOpportunityContact: (
+    workspaceId: WorkspaceId,
+    opportunityId: OpportunityId,
+    contactId: ContactId
+  ) => Effect.Effect<boolean>
+
   /** The Notes on one record, newest first. Deleting a record deletes its Notes. */
   readonly listNotes: (
     workspaceId: WorkspaceId,
@@ -203,7 +227,10 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
         if (current === undefined) return [Option.none(), data]
         const { createdBy, createdAt } = current
         const updated: Contact = { id, workspaceId, ...fields, createdBy, createdAt, updatedAt }
-        return [Option.some(updated), { ...data, contacts: data.contacts.map((c) => (c === current ? updated : c)) }]
+        return [
+          Option.some(updated),
+          withoutBrokenLinks({ ...data, contacts: data.contacts.map((c) => (c === current ? updated : c)) })
+        ]
       }),
     deleteContact: (workspaceId, id) =>
       store.modify((data) => {
@@ -211,11 +238,11 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
         if (current === undefined) return [false, data]
         return [
           true,
-          {
+          withoutBrokenLinks({
             ...data,
             contacts: data.contacts.filter((c) => c !== current),
             notes: withoutNotesOn(data, current, "contact")
-          }
+          })
         ]
       }),
 
@@ -236,7 +263,7 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
         const updated: Opportunity = { ...current, ...fields, updatedAt }
         return [
           Option.some(updated),
-          { ...data, opportunities: data.opportunities.map((o) => (o === current ? updated : o)) }
+          withoutBrokenLinks({ ...data, opportunities: data.opportunities.map((o) => (o === current ? updated : o)) })
         ]
       }),
     deleteOpportunity: (workspaceId, id) =>
@@ -245,12 +272,12 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
         if (current === undefined) return [false, data]
         return [
           true,
-          {
+          withoutBrokenLinks({
             ...data,
             opportunities: data.opportunities.filter((o) => o !== current),
             notes: withoutNotesOn(data, current, "opportunity"),
             stageHistory: data.stageHistory.filter((e) => !(e.workspaceId === workspaceId && e.opportunityId === id))
-          }
+          })
         ]
       }),
     setOpportunityStage: (workspaceId, id, stage, updatedAt) =>
@@ -272,6 +299,29 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
     insertStageHistoryEntry: (entry) =>
       store.modify((data) => [undefined, { ...data, stageHistory: [...data.stageHistory, entry] }]),
 
+    listContactRoles: (workspaceId) => query((data) => data.contactRoles.filter((r) => r.workspaceId === workspaceId)),
+
+    listOpportunityContacts: (workspaceId) =>
+      query((data) => data.opportunityContacts.filter((l) => l.workspaceId === workspaceId)),
+    insertOpportunityContact: (link) =>
+      store.modify((data) => [undefined, { ...data, opportunityContacts: [...data.opportunityContacts, link] }]),
+    updateOpportunityContactRole: (workspaceId, opportunityId, contactId, contactRoleId) =>
+      store.modify((data) => {
+        const current = findOpportunityContact(data, workspaceId, opportunityId, contactId)
+        if (current === undefined) return [Option.none(), data]
+        const updated: OpportunityContact = { ...current, contactRoleId }
+        return [
+          Option.some(updated),
+          { ...data, opportunityContacts: data.opportunityContacts.map((l) => (l === current ? updated : l)) }
+        ]
+      }),
+    deleteOpportunityContact: (workspaceId, opportunityId, contactId) =>
+      store.modify((data) => {
+        const current = findOpportunityContact(data, workspaceId, opportunityId, contactId)
+        if (current === undefined) return [false, data]
+        return [true, { ...data, opportunityContacts: data.opportunityContacts.filter((l) => l !== current) }]
+      }),
+
     listNotes: (workspaceId, parentType, parentId) =>
       query((data) =>
         data.notes
@@ -283,6 +333,31 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
     insertNote: (note) => store.modify((data) => [undefined, { ...data, notes: [...data.notes, note] }])
   })
 }
+
+/**
+ * Drops every Contact link that no longer holds: its Contact or Opportunity is
+ * gone, or the Contact no longer works at the Opportunity's Company. Applied
+ * after each change to a Contact or Opportunity, in the same write.
+ */
+const withoutBrokenLinks = (data: Dataset): Dataset => {
+  const contactCompany = new Map(data.contacts.map((c) => [c.id, c.companyId]))
+  const opportunityCompany = new Map(data.opportunities.map((o) => [o.id, o.companyId]))
+  const opportunityContacts = data.opportunityContacts.filter((l) => {
+    const companyId = contactCompany.get(l.contactId)
+    return companyId !== undefined && companyId === opportunityCompany.get(l.opportunityId)
+  })
+  return opportunityContacts.length === data.opportunityContacts.length ? data : { ...data, opportunityContacts }
+}
+
+const findOpportunityContact = (
+  data: Dataset,
+  workspaceId: WorkspaceId,
+  opportunityId: OpportunityId,
+  contactId: ContactId
+) =>
+  data.opportunityContacts.find((l) =>
+    l.workspaceId === workspaceId && l.opportunityId === opportunityId && l.contactId === contactId
+  )
 
 const findCompany = (data: Dataset, workspaceId: WorkspaceId, id: CompanyId) =>
   data.companies.find((c) => c.workspaceId === workspaceId && c.id === id)

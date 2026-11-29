@@ -2,8 +2,10 @@ import { type FormEvent, type ReactNode, useState } from 'react'
 import type { Schemas } from '@/api/client'
 import {
   useCompanies,
+  useCompanyContacts,
   useCreateOpportunity,
   useOpportunity,
+  useOpportunityContacts,
   useStages,
   useUpdateOpportunity,
   useWorkspaceUsers,
@@ -12,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { contactName } from '@/lib/contact'
 import { amountInputValue, parseAmount } from '@/lib/money'
 import { href, navigate } from '@/router'
 
@@ -54,6 +57,7 @@ export function EditOpportunityPage({ id, workspace }: { id: string; workspace: 
       workspace={workspace}
       initial={{ ...o, amount: amountInputValue(o.amount, workspace.currency) }}
       cancelHref={href({ page: 'opportunity', id })}
+      warning={(companyId) => <UnlinkWarning opportunity={o} newCompanyId={companyId} />}
       pending={update.isPending}
       error={update.error}
       onSubmit={(input) => update.mutate(input, { onSuccess: () => navigate({ page: 'opportunity', id }) })}
@@ -79,6 +83,8 @@ interface FormProps {
   stages?: ReadonlyArray<Schemas['Stage']>
   initialStageId?: string
   cancelHref: string
+  /** Shown under the Company field for the currently chosen Company (editing only). */
+  warning?: (companyId: string) => ReactNode
   pending: boolean
   error: Error | null
   onSubmit: (input: Schemas['OpportunityInput'], stageId: string) => void
@@ -143,6 +149,7 @@ function OpportunityForm(props: FormProps) {
               ))}
             </SelectContent>
           </Select>
+          {props.warning?.(values.companyId)}
         </Field>
         {stages && (
           <Field id="opportunity-stage" label="Stage">
@@ -186,6 +193,25 @@ function OpportunityForm(props: FormProps) {
         </div>
       </form>
     </section>
+  )
+}
+
+/**
+ * Warns, before saving, which linked Contacts a Company change will unlink:
+ * every linked Contact works at the current Company, so all of them.
+ */
+function UnlinkWarning({ opportunity, newCompanyId }: { opportunity: Schemas['Opportunity']; newCompanyId: string }) {
+  const links = useOpportunityContacts(opportunity.id)
+  const contacts = useCompanyContacts(opportunity.companyId)
+  if (newCompanyId === opportunity.companyId || !links.data?.length) return null
+  const names = links.data.map((l) => {
+    const contact = contacts.data?.find((c) => c.id === l.contactId)
+    return contact ? contactName(contact) : l.contactId
+  })
+  return (
+    <p role="alert" className="text-sm text-destructive">
+      Changing the Company will unlink {names.join(', ')}.
+    </p>
   )
 }
 
