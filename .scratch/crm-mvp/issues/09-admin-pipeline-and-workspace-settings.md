@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (Stage changes and Stage History)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] All configuration endpoints → 403 for non-Admins; settings navigation hidden for non-Admins
 - [ ] Admins can add an Open Stage with a name and Win Probability (0–100), rename it, change its Win Probability, and reorder Open Stages
@@ -17,3 +17,7 @@
 - [ ] API tests cover every rule above, including 403 for ordinary Users
 - [ ] e2e flow 4: as an Admin, add, reorder and remove an Open Stage, reassigning its Opportunities
 - [ ] e2e flow 5 (configuration half): an ordinary User sees no settings area
+
+## Comments
+
+The currency list is restricted to 2-decimal currencies, because changing currency relabels minor units. Stage History entries for a removed Stage keep the old stageId and snapshot names.
