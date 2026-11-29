@@ -19,6 +19,9 @@ const createOpportunity = async (page: Page, name: string, stage: string) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name)
 }
 
+/** The UTC date `days` before today: the seed writes its dates relative to the day it is applied. */
+const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+
 const closedDate = (page: Page) => page.getByLabel("Closed Date", { exact: true })
 
 const historyRows = (page: Page) => page.getByRole("tabpanel", { name: "History" }).getByRole("listitem")
@@ -68,7 +71,7 @@ test("seeded closed Opportunities show their Closed Date and Stage History", asy
   await signIn(page, "Tom Reid")
   await page.getByRole("banner").getByRole("link", { name: "Opportunities" }).click()
   await page.getByRole("link", { name: "Fenland soil sensors" }).click()
-  await expect(closedDate(page)).toHaveValue("2026-02-11")
+  await expect(closedDate(page)).toHaveValue(daysAgo(32)) // seeded as closed 32 days ago
   await page.getByRole("tab", { name: "History" }).click()
   await expect(historyRows(page)).toHaveCount(6)
   await expect(historyRows(page).nth(0)).toContainText("Negotiate → Won")

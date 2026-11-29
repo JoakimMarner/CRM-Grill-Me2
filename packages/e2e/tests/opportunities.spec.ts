@@ -84,7 +84,7 @@ test("the Opportunity list filters by Owner and Stage, and sorts by Amount", asy
   await page.getByRole("button", { name: "Amount" }).click() // largest first
   await expect(opportunityRows(page).first()).toContainText("Mersey smart meters")
   await expect(opportunityRows(page).first()).toContainText("£150,000.00")
-  await expect(opportunityRows(page).first()).toContainText("Overdue") // seeded with a Feb 2026 close date
+  await expect(opportunityRows(page).first()).toContainText("Overdue") // seeded with a close date 37 days ago
 
   await choose(page, "Filter by Owner", "Grace Patel")
   for (const row of await opportunityRows(page).all()) await expect(row).toContainText("Grace Patel")
