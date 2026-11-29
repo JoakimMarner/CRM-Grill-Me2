@@ -7,12 +7,14 @@ import {
   ContactId,
   type ContactInput,
   type Opportunity,
+  type OpportunityContact,
   OpportunityId,
   type OpportunityInput,
   UserId,
   WorkspaceId
 } from "@crm/domain"
 import { defaultPipeline, defaultStageId } from "./defaultPipeline.ts"
+import { defaultContactRoleId, defaultContactRoles } from "./defaultContactRoles.ts"
 import type { Dataset } from "./repository/Dataset.ts"
 
 const nordlicht = WorkspaceId.make("ws-nordlicht")
@@ -67,6 +69,18 @@ const opportunity = (
   createdBy: fields.ownerId,
   createdAt: SEEDED_AT,
   updatedAt: SEEDED_AT
+})
+
+const link = (
+  workspaceId: WorkspaceId,
+  opportunityId: string,
+  contactId: string,
+  roleKey: string
+): OpportunityContact => ({
+  workspaceId,
+  opportunityId: OpportunityId.make(opportunityId),
+  contactId: ContactId.make(contactId),
+  contactRoleId: defaultContactRoleId(workspaceId, roleKey)
 })
 
 // Expected Close Dates: Feb 2026 is Overdue from mid-Feb 2026 on; 2027 dates stay ahead for a while.
@@ -448,5 +462,25 @@ export const seed: Dataset = {
       ownerId: grace,
       companyId: "co-hp-solent-yachts"
     })
+  ],
+  contactRoles: [...defaultContactRoles(nordlicht), ...defaultContactRoles(harbour)],
+  // Each Contact works at the Opportunity's Company.
+  opportunityContacts: [
+    // Nordlicht GmbH
+    link(nordlicht, "op-nl-rheinwerk-line", "ct-nl-jonas-krueger", "decision-maker"),
+    link(nordlicht, "op-nl-rheinwerk-line", "ct-nl-sabine-wolf", "technical-buyer"),
+    link(nordlicht, "op-nl-donau-fleet", "ct-nl-lena-gruber", "champion"),
+    link(nordlicht, "op-nl-elbtal-grid", "ct-nl-petra-lange", "economic-buyer"),
+    link(nordlicht, "op-nl-isar-licences", "ct-nl-julia-hofmann", "champion"),
+    link(nordlicht, "op-nl-isar-licences", "ct-nl-stefan-becker", "end-user"),
+    link(nordlicht, "op-nl-hansa-portal", "ct-nl-tobias-fischer", "stakeholder"),
+    // Harbour & Pine Ltd
+    link(harbour, "op-hp-caledonian-casks", "ct-hp-callum-fraser", "stakeholder"),
+    link(harbour, "op-hp-dover-depot", "ct-hp-daniel-price", "influencer"),
+    link(harbour, "op-hp-emerald-clinics", "ct-hp-aoife-byrne", "decision-maker"),
+    link(harbour, "op-hp-greenwich-dash", "ct-hp-priya-shah", "economic-buyer"),
+    link(harbour, "op-hp-greenwich-dash", "ct-hp-ben-morgan", "technical-buyer"),
+    link(harbour, "op-hp-mersey-meters", "ct-hp-ryan-hughes", "champion"),
+    link(harbour, "op-hp-solent-charter", "ct-hp-olivia-reed", "end-user")
   ]
 }

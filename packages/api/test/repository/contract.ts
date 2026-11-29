@@ -1,7 +1,7 @@
 // The Repository contract: one suite every implementation must pass
 // (in-memory, JSON file, and later Supabase). Each test gets a fresh
 // Repository built from the seed by `makeLayer`.
-import { CompanyId, ContactId, OpportunityId, UserId, WorkspaceId } from "@crm/domain"
+import { CompanyId, ContactId, ContactRoleId, OpportunityId, UserId, WorkspaceId } from "@crm/domain"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect, Layer, Option, type Scope } from "effect"
 import { Repository } from "../../src/repository/Repository.ts"
@@ -280,6 +280,39 @@ export const repositoryContract = (
           const before = yield* repo.listUsersWithWorkspace
           assert.isTrue(Option.isNone(yield* repo.updateWorkspace(WorkspaceId.make("ws-unknown"), { name: "X" })))
           assert.deepStrictEqual(yield* repo.listUsersWithWorkspace, before)
+        })
+      ))
+
+    it.effect("lists only the given Workspace's Contact Roles, with one default", () =>
+      withRepository((repo) =>
+        Effect.gen(function*() {
+          const roles = yield* repo.listContactRoles(harbour)
+          assert.isAbove(roles.length, 0)
+          for (const r of roles) assert.strictEqual(r.workspaceId, harbour)
+          assert.deepStrictEqual(roles.filter((r) => r.isDefault).map((r) => r.name), ["Stakeholder"])
+        })
+      ))
+
+    it.effect("inserts, re-roles and deletes a Contact link, only within its Workspace", () =>
+      withRepository((repo) =>
+        Effect.gen(function*() {
+          const opportunityId = OpportunityId.make("op-hp-dover-depot")
+          const contactId = ContactId.make("ct-hp-emma-walsh")
+          const champion = ContactRoleId.make("cr-ws-harbour-champion")
+          const link = { workspaceId: harbour, opportunityId, contactId, contactRoleId: champion }
+          yield* repo.insertOpportunityContact(link)
+          assert.include(yield* repo.listOpportunityContacts(harbour), link)
+          for (const l of yield* repo.listOpportunityContacts(nordlicht)) assert.strictEqual(l.workspaceId, nordlicht)
+
+          const endUser = ContactRoleId.make("cr-ws-harbour-end-user")
+          assert.isTrue(Option.isNone(yield* repo.updateOpportunityContactRole(nordlicht, opportunityId, contactId, endUser)))
+          assert.isFalse(yield* repo.deleteOpportunityContact(nordlicht, opportunityId, contactId))
+          const updated = yield* repo.updateOpportunityContactRole(harbour, opportunityId, contactId, endUser)
+          assert.deepStrictEqual(Option.getOrThrow(updated), { ...link, contactRoleId: endUser })
+
+          assert.isTrue(yield* repo.deleteOpportunityContact(harbour, opportunityId, contactId))
+          assert.notDeepInclude(yield* repo.listOpportunityContacts(harbour), { ...link, contactRoleId: endUser })
+          assert.isFalse(yield* repo.deleteOpportunityContact(harbour, opportunityId, contactId))
         })
       ))
   })

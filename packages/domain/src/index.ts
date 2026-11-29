@@ -217,3 +217,58 @@ export class StageNotOpen extends Schema.TaggedError<StageNotOpen>()(
   { stageId: StageId },
   { httpApiStatus: 409 }
 ) {}
+
+// ---- Contacts on Opportunities ----
+
+export const ContactRoleId = Schema.String.pipe(Schema.brand("ContactRoleId"))
+export type ContactRoleId = typeof ContactRoleId.Type
+
+/** One entry of the Workspace-wide Contact Role list. */
+export const ContactRole = Schema.Struct({
+  id: ContactRoleId,
+  workspaceId: WorkspaceId,
+  name: Schema.String,
+  /** False for an Inactive Contact Role: kept on existing links, never newly assigned. */
+  active: Schema.Boolean,
+  /** True for Stakeholder only: the Contact Role a newly linked Contact gets. */
+  isDefault: Schema.Boolean
+}).annotate({ identifier: "ContactRole" })
+export type ContactRole = typeof ContactRole.Type
+
+/**
+ * A Contact linked to an Opportunity, with the Contact Role they play in it.
+ * At most one per Contact per Opportunity, so that pair is its key. The
+ * Contact always works at the Opportunity's Company.
+ */
+export const OpportunityContact = Schema.Struct({
+  workspaceId: WorkspaceId,
+  opportunityId: OpportunityId,
+  contactId: ContactId,
+  contactRoleId: ContactRoleId
+}).annotate({ identifier: "OpportunityContact" })
+export type OpportunityContact = typeof OpportunityContact.Type
+
+/** Link payload: the Contact Role defaults to Stakeholder. */
+export const LinkContact = Schema.Struct({
+  contactId: ContactId,
+  contactRoleId: Schema.optionalKey(ContactRoleId)
+}).annotate({ identifier: "LinkContact" })
+export type LinkContact = typeof LinkContact.Type
+
+/** Payload changing a linked Contact's Contact Role. */
+export const SetContactRole = Schema.Struct({ contactRoleId: ContactRoleId }).annotate({ identifier: "SetContactRole" })
+export type SetContactRole = typeof SetContactRole.Type
+
+/** Only Contacts of the Opportunity's Company can be linked to it. */
+export class ContactNotAtCompany extends Schema.TaggedError<ContactNotAtCompany>()(
+  "ContactNotAtCompany",
+  { contactId: ContactId, companyId: CompanyId },
+  { httpApiStatus: 409 }
+) {}
+
+/** A Contact is linked to an Opportunity at most once. */
+export class ContactAlreadyLinked extends Schema.TaggedError<ContactAlreadyLinked>()(
+  "ContactAlreadyLinked",
+  { contactId: ContactId, opportunityId: OpportunityId },
+  { httpApiStatus: 409 }
+) {}
