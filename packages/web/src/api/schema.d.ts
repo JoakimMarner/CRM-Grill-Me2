@@ -125,7 +125,7 @@ export interface paths {
         };
         get: operations["stages.list"];
         put?: never;
-        post?: never;
+        post: operations["pipelineSettings.create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -244,6 +244,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["workspaceSettings.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stages/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["pipelineSettings.reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["pipelineSettings.update"];
+        post?: never;
+        delete: operations["pipelineSettings.remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -253,11 +301,74 @@ export interface components {
             _tag: "Unauthorized";
             message: string;
         };
+        TargetStageRequiredEncoded: {
+            /** @enum {string} */
+            _tag: "TargetStageRequired";
+            stageId: string;
+            opportunities: number;
+        };
+        LastOpenStageEncoded: {
+            /** @enum {string} */
+            _tag: "LastOpenStage";
+            stageId: string;
+        };
+        ClosedStageNotRemovableEncoded: {
+            /** @enum {string} */
+            _tag: "ClosedStageNotRemovable";
+            stageId: string;
+        };
         NotFoundEncoded: {
             /** @enum {string} */
             _tag: "NotFound";
             entity: string;
             id: string;
+        };
+        ForbiddenEncoded: {
+            /** @enum {string} */
+            _tag: "Forbidden";
+            message: string;
+        };
+        ClosedStageProbabilityFixedEncoded: {
+            /** @enum {string} */
+            _tag: "ClosedStageProbabilityFixed";
+            stageId: string;
+            winProbability: number;
+        };
+        StageNameTakenEncoded: {
+            /** @enum {string} */
+            _tag: "StageNameTaken";
+            name: string;
+        };
+        Stage: {
+            id: string;
+            workspaceId: string;
+            name: string;
+            position: number;
+            winProbability: number;
+            /** @enum {string} */
+            kind: "open" | "won" | "lost" | "cancelled";
+        };
+        StageInput: {
+            name: string;
+            winProbability: number;
+        };
+        StageOrderMismatchEncoded: {
+            /** @enum {string} */
+            _tag: "StageOrderMismatch";
+            openStageIds: string[];
+        };
+        StageOrder: {
+            openStageIds: string[];
+        };
+        Workspace: {
+            id: string;
+            name: string;
+            currency: string;
+        };
+        WorkspaceInput: {
+            name: string;
+            /** @enum {string} */
+            currency: "EUR" | "GBP" | "USD" | "CHF" | "SEK" | "NOK" | "DKK" | "PLN" | "CZK" | "CAD" | "AUD" | "NZD";
         };
         Note: {
             id: string;
@@ -301,11 +412,6 @@ export interface components {
             stageId: string;
             closedDate?: string;
         };
-        ForbiddenEncoded: {
-            /** @enum {string} */
-            _tag: "Forbidden";
-            message: string;
-        };
         OpportunityInput: {
             name: string;
             amount: number;
@@ -321,15 +427,6 @@ export interface components {
             companyId: string;
             stageId: string;
             closedDate?: string;
-        };
-        Stage: {
-            id: string;
-            workspaceId: string;
-            name: string;
-            position: number;
-            winProbability: number;
-            /** @enum {string} */
-            kind: "open" | "won" | "lost" | "cancelled";
         };
         Contact: {
             id: string;
@@ -382,11 +479,6 @@ export interface components {
         UserWithWorkspace: {
             user: components["schemas"]["User"];
             workspace: components["schemas"]["Workspace"];
-        };
-        Workspace: {
-            id: string;
-            name: string;
-            currency: string;
         };
         User: {
             id: string;
@@ -925,6 +1017,57 @@ export interface operations {
             };
         };
     };
+    "pipelineSettings.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageInput"];
+            };
+        };
+        responses: {
+            /** @description Stage */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnauthorizedEncoded"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForbiddenEncoded"];
+                };
+            };
+            /** @description StageNameTaken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageNameTakenEncoded"];
+                };
+            };
+        };
+    };
     "opportunities.list": {
         parameters: {
             query?: never;
@@ -1459,6 +1602,219 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+        };
+    };
+    "workspaceSettings.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceInput"];
+            };
+        };
+        responses: {
+            /** @description Workspace */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workspace"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnauthorizedEncoded"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForbiddenEncoded"];
+                };
+            };
+        };
+    };
+    "pipelineSettings.reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageOrder"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stage"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnauthorizedEncoded"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForbiddenEncoded"];
+                };
+            };
+            /** @description StageOrderMismatch */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageOrderMismatchEncoded"];
+                };
+            };
+        };
+    };
+    "pipelineSettings.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageInput"];
+            };
+        };
+        responses: {
+            /** @description Stage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnauthorizedEncoded"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForbiddenEncoded"];
+                };
+            };
+            /** @description NotFound */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description StageNameTaken | ClosedStageProbabilityFixed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageNameTakenEncoded"] | components["schemas"]["ClosedStageProbabilityFixedEncoded"];
+                };
+            };
+        };
+    };
+    "pipelineSettings.remove": {
+        parameters: {
+            query?: {
+                targetStageId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description <No Content> */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnauthorizedEncoded"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForbiddenEncoded"];
+                };
+            };
+            /** @description NotFound */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+            /** @description ClosedStageNotRemovable | LastOpenStage | TargetStageRequired */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosedStageNotRemovableEncoded"] | components["schemas"]["LastOpenStageEncoded"] | components["schemas"]["TargetStageRequiredEncoded"];
                 };
             };
         };

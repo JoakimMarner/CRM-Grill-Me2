@@ -411,6 +411,52 @@ export const repositoryContract = (
           ])
         })
       ))
+
+    it.effect("adds, updates, reorders and removes Stages, keeping Closed Stages last, within its own Workspace only", () =>
+      withRepository((repo) =>
+        Effect.gen(function*() {
+          const id = StageId.make("st-test-pilot")
+          const added = yield* repo.addOpenStage(harbour, { id, name: "Pilot", winProbability: 50 })
+          assert.include(added, { id, workspaceId: harbour, kind: "open" })
+          const kinds = (yield* repo.listStages(harbour)).map((s) => s.kind)
+          assert.deepStrictEqual(kinds, ["open", "open", "open", "open", "open", "open", "won", "lost", "cancelled"])
+
+          assert.isTrue(Option.isNone(yield* repo.updateStage(nordlicht, id, { name: "X", winProbability: 1 })))
+          const updated = yield* repo.updateStage(harbour, id, { name: "Trial", winProbability: 55 })
+          assert.include(Option.getOrThrow(updated), { name: "Trial", winProbability: 55 })
+
+          const open = (yield* repo.listStages(harbour)).filter((s) => s.kind === "open").map((s) => s.id)
+          const reordered = yield* repo.reorderOpenStages(harbour, [id, ...open.filter((s) => s !== id)])
+          assert.strictEqual(reordered[0]!.id, id)
+          assert.deepStrictEqual(reordered.slice(6).map((s) => s.kind), ["won", "lost", "cancelled"])
+
+          assert.isFalse(yield* repo.removeStage(nordlicht, id))
+          assert.isTrue(yield* repo.removeStage(harbour, id))
+          assert.strictEqual((yield* repo.listStages(harbour)).length, 8)
+          assert.strictEqual((yield* repo.listStages(nordlicht)).length, 8)
+        })
+      ))
+
+    it.effect("removing a Stage moves its Opportunities and writes their Stage History in the same write", () =>
+      withRepository((repo) =>
+        Effect.gen(function*() {
+          const [from, to] = yield* repo.listStages(harbour)
+          const held = (yield* repo.listOpportunities(harbour)).filter((o) => o.stageId === from!.id)
+          assert.isAbove(held.length, 0)
+          const changedAt = "2026-03-15T12:00:00.000Z"
+          const changedBy = UserId.make("u-oliver")
+
+          assert.isTrue(
+            yield* repo.removeStage(harbour, from!.id, { toStageId: to!.id, closedDate: "2026-03-15", changedBy, changedAt })
+          )
+          for (const o of held) {
+            const moved = Option.getOrThrow(yield* repo.getOpportunity(harbour, o.id))
+            assert.strictEqual(moved.stageId, to!.id)
+            const [latest] = yield* repo.listStageHistory(harbour, o.id)
+            assert.include(latest, { fromStageName: from!.name, toStageName: to!.name, changedBy, changedAt })
+          }
+        })
+      ))
   })
 }
 
