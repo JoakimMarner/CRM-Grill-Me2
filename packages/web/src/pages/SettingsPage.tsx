@@ -3,8 +3,12 @@ import { mayConfigure } from '@crm/domain/access'
 import { useState } from 'react'
 import { ApiError, type Schemas } from '@/api/client'
 import {
+  useAddContactRole,
   useAddStage,
+  useContactRoles,
   useOpportunities,
+  useRenameContactRole,
+  useSetContactRoleActive,
   useReorderStages,
   useRemoveStage,
   useStages,
@@ -21,7 +25,7 @@ interface Props {
   workspace: Schemas['Workspace']
 }
 
-/** Admin settings: the Workspace's name and currency, and its Pipeline. */
+/** Admin settings: the Workspace's name and currency, its Pipeline and its Contact Roles. */
 export function SettingsPage({ user, workspace }: Props) {
   // The API refuses configuration changes from non-Admins; this only hides the area.
   if (!mayConfigure(user)) return <p className="text-muted-foreground">Only Admins can change settings.</p>
@@ -30,6 +34,7 @@ export function SettingsPage({ user, workspace }: Props) {
       <h1 className="font-heading text-2xl font-semibold">Settings</h1>
       <WorkspaceSettings key={`${workspace.name}:${workspace.currency}`} workspace={workspace} />
       <PipelineSettings />
+      <ContactRoleSettings />
     </section>
   )
 }
@@ -52,6 +57,10 @@ const errorMessage = (error: Error) => {
       return `Choose a Stage to move its ${body.opportunities} Opportunities to.`
     case 'StageOrderMismatch':
       return 'The Pipeline changed meanwhile; reload and try again.'
+    case 'ContactRoleNameTaken':
+      return `Another Contact Role, active or inactive, is already called "${body.name}".`
+    case 'StakeholderNotDeactivatable':
+      return 'Stakeholder is the default Contact Role and stays active.'
     case 'Forbidden':
       return 'Only Admins can change settings.'
   }
@@ -335,6 +344,109 @@ function AddStageForm() {
       </div>
       <Button type="submit" disabled={add.isPending}>
         Add Stage
+      </Button>
+      {add.isError && <p className="w-full text-destructive">Could not add: {errorMessage(add.error)}</p>}
+    </form>
+  )
+}
+
+function ContactRoleSettings() {
+  const roles = useContactRoles()
+  if (roles.isPending) return null
+  if (roles.isError) return <p className="text-destructive">Could not load Contact Roles: {roles.error.message}</p>
+  return (
+    <section aria-labelledby="settings-contact-roles" className="flex flex-col gap-3">
+      <h2 id="settings-contact-roles" className="font-heading text-lg font-semibold">
+        Contact Roles
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        Inactive Contact Roles can't be chosen for new links, but stay on the links that carry them. Stakeholder is
+        the default and always active.
+      </p>
+      <ul className="flex flex-col gap-2">
+        {roles.data.map((r) => (
+          <ContactRoleRow key={`${r.id}:${r.name}`} role={r} />
+        ))}
+      </ul>
+      <AddContactRoleForm />
+    </section>
+  )
+}
+
+function ContactRoleRow({ role }: { role: Schemas['ContactRole'] }) {
+  const rename = useRenameContactRole()
+  const setActive = useSetContactRoleActive()
+  const [name, setName] = useState(role.name)
+  const error = rename.error ?? setActive.error
+  return (
+    <li className="flex flex-col gap-2 rounded-md border p-3">
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          rename.mutate({ id: role.id, name })
+        }}
+      >
+        <Input
+          aria-label={`Name of ${role.name}`}
+          required
+          className="w-56"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <Button
+          type="submit"
+          variant="outline"
+          size="sm"
+          aria-label={`Save ${role.name}`}
+          disabled={name === role.name || rename.isPending}
+        >
+          Save
+        </Button>
+        {role.isDefault ? (
+          <span className="text-sm text-muted-foreground">Default</span>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={`${role.active ? 'Deactivate' : 'Reactivate'} ${role.name}`}
+            disabled={setActive.isPending}
+            onClick={() => setActive.mutate({ id: role.id, active: !role.active })}
+          >
+            {role.active ? 'Deactivate' : 'Reactivate'}
+          </Button>
+        )}
+        {!role.active && <span className="text-sm text-muted-foreground">(inactive)</span>}
+      </form>
+      {error && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
+    </li>
+  )
+}
+
+function AddContactRoleForm() {
+  const add = useAddContactRole()
+  const [name, setName] = useState('')
+  return (
+    <form
+      className="flex flex-wrap items-end gap-2"
+      onSubmit={(e) => {
+        e.preventDefault()
+        add.mutate(name, { onSuccess: () => setName('') })
+      }}
+    >
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="new-contact-role-name">New Contact Role name</Label>
+        <Input
+          id="new-contact-role-name"
+          required
+          className="w-56"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </div>
+      <Button type="submit" disabled={add.isPending}>
+        Add Contact Role
       </Button>
       {add.isError && <p className="w-full text-destructive">Could not add: {errorMessage(add.error)}</p>}
     </form>

@@ -182,6 +182,26 @@ export const useContactRoles = () =>
     queryFn: async () => unwrap(await api.GET('/api/contact-roles')),
   })
 
+// Contact Role configuration (Admin). Links keep their role ids, so only the
+// role list needs refreshing.
+const useContactRolesMutation = <A,>(mutationFn: (arg: A) => Promise<unknown>) => {
+  const queryClient = useQueryClient()
+  return useMutation({ mutationFn, onSuccess: () => queryClient.invalidateQueries({ queryKey: ['contactRoles'] }) })
+}
+
+export const useAddContactRole = () =>
+  useContactRolesMutation(async (name: string) => unwrap(await api.POST('/api/contact-roles', { body: { name } })))
+
+export const useRenameContactRole = () =>
+  useContactRolesMutation(async ({ id, name }: { id: string; name: string }) =>
+    unwrap(await api.PUT('/api/contact-roles/{id}', { params: { path: { id } }, body: { name } })),
+  )
+
+export const useSetContactRoleActive = () =>
+  useContactRolesMutation(async ({ id, active }: { id: string; active: boolean }) =>
+    unwrap(await api.PUT('/api/contact-roles/{id}/active', { params: { path: { id } }, body: { active } })),
+  )
+
 // Contact link queries all live under ['opportunityContacts'], so one
 // invalidation refreshes both an Opportunity's and a Contact's links.
 

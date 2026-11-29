@@ -1,5 +1,6 @@
 // The Opportunities a Contact is linked to, with the Contact Role in each.
 import { useContactOpportunities, useContactRoles, useOpportunities } from '@/api/queries'
+import { contactRoleLabel } from '@/lib/contactRole'
 import { href } from '@/router'
 
 export function ContactOpportunities({ contactId }: { contactId: string }) {
@@ -7,7 +8,10 @@ export function ContactOpportunities({ contactId }: { contactId: string }) {
   const opportunities = useOpportunities()
   const roles = useContactRoles()
   const nameOf = (id: string) => opportunities.data?.find((o) => o.id === id)?.name ?? id
-  const roleOf = (id: string) => roles.data?.find((r) => r.id === id)?.name
+  const roleOf = (id: string) => {
+    const role = roles.data?.find((r) => r.id === id)
+    return role && contactRoleLabel(role)
+  }
 
   return (
     <section aria-labelledby="contact-opportunities" className="flex max-w-xl flex-col gap-2">

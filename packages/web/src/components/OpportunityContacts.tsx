@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { contactName } from '@/lib/contact'
+import { contactRoleLabel } from '@/lib/contactRole'
 import { href } from '@/router'
 
 const selectClass = 'h-8 rounded-md border border-input bg-transparent px-2 text-sm'
@@ -53,11 +54,14 @@ export function OpportunityContacts({ opportunity }: { opportunity: Schemas['Opp
                 value={link.contactRoleId}
                 onChange={(e) => setRole.mutate({ contactId: link.contactId, contactRoleId: e.target.value })}
               >
-                {roles.data?.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
+                {/* Only active roles can be chosen; a link keeps its Inactive one until changed. */}
+                {roles.data
+                  ?.filter((r) => r.active || r.id === link.contactRoleId)
+                  .map((r) => (
+                    <option key={r.id} value={r.id} disabled={!r.active}>
+                      {contactRoleLabel(r)}
+                    </option>
+                  ))}
               </select>
               <Button
                 variant="ghost"
@@ -128,11 +132,13 @@ function LinkContactForm(props: {
           value={contactRoleId}
           onChange={(e) => setContactRoleId(e.target.value)}
         >
-          {roles.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
-          ))}
+          {roles
+            .filter((r) => r.active)
+            .map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
         </select>
       </div>
       <Button type="submit" size="sm" disabled={!chosen || link.isPending}>
