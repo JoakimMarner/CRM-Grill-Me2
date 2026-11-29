@@ -187,7 +187,7 @@ for (const [name, layerOn] of implementations) {
                 assert.notProperty(first, "fromStageId", o.name)
                 assert.strictEqual(first.changedAt, o.createdAt, o.name)
                 history.forEach((entry, i) => {
-                  assert.strictEqual(entry.toStageName, stages.get(entry.toStageId)!.name, entry.id)
+                  assert.strictEqual(entry.toStageName, stages.get(entry.toStageId!)?.name, entry.id)
                   if (i === 0) return
                   const previous = history[i - 1]!
                   assert.strictEqual(entry.fromStageId, previous.toStageId, entry.id)

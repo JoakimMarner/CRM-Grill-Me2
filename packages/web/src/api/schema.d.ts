@@ -536,7 +536,7 @@ export interface components {
             opportunityId: string;
             fromStageId?: string;
             fromStageName?: string;
-            toStageId: string;
+            toStageId?: string;
             toStageName: string;
             changedAt: string;
             changedBy: string;

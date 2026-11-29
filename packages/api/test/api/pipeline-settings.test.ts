@@ -324,9 +324,39 @@ describe("removing an Open Stage", () => {
           changedBy: ADMIN,
           changedAt: NOW
         })
-        // The entry written before the removal keeps the removed Stage's name.
+        // The removed Stage's id is gone from every entry; its name stays.
+        assert.notProperty(history[0], "fromStageId")
         assert.strictEqual(history[1].toStageName, "Pilot")
+        assert.notProperty(history[1], "toStageId")
       }
+    }))
+
+  it.effect("drops the removed Stage's id from older Stage History, keeping the names", () =>
+    Effect.gen(function*() {
+      const api = yield* TestApi.make()
+      const pilot = (yield* addStage(api, { name: "Pilot", winProbability: 50 })).body
+      const created = yield* createOpportunity(api, PROPOSE)
+      const moveTo = (stageId: string) =>
+        api.request("PUT", `/api/opportunities/${created.id}/stage`, { as: "u-tom", body: { stageId } })
+      assert.strictEqual((yield* moveTo(pilot.id)).status, 200)
+      assert.strictEqual((yield* moveTo(PROPOSE)).status, 200)
+
+      assert.strictEqual((yield* removeStage(api, pilot.id)).status, 204)
+
+      const history = (yield* api.get(`/api/opportunities/${created.id}/history`, { as: "u-tom" })).body
+      assert.deepStrictEqual(
+        history.map(({ fromStageId, fromStageName, toStageId, toStageName }: any) => ({
+          fromStageId,
+          fromStageName,
+          toStageId,
+          toStageName
+        })),
+        [
+          { fromStageId: undefined, fromStageName: "Pilot", toStageId: PROPOSE, toStageName: "Propose" },
+          { fromStageId: PROPOSE, fromStageName: "Propose", toStageId: undefined, toStageName: "Pilot" },
+          { fromStageId: undefined, fromStageName: undefined, toStageId: PROPOSE, toStageName: "Propose" }
+        ]
+      )
     }))
 
   it.effect("moves its Opportunities to a Closed target, setting the Closed Date to today", () =>

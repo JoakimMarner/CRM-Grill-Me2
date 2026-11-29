@@ -252,7 +252,8 @@ export type StageHistoryEntryId = typeof StageHistoryEntryId.Type
 /**
  * One Stage move of an Opportunity; permanent (no update or delete). Stage
  * names are copied when it is written, so renames don't rewrite the past.
- * The first entry, written on creation, has no from-Stage.
+ * The first entry, written on creation, has no from-Stage. Stage ids are kept
+ * only while the Stage exists: removing a Stage drops its id from every entry.
  */
 export const StageHistoryEntry = Schema.Struct({
   id: StageHistoryEntryId,
@@ -260,7 +261,7 @@ export const StageHistoryEntry = Schema.Struct({
   opportunityId: OpportunityId,
   fromStageId: Schema.optionalKey(StageId),
   fromStageName: Schema.optionalKey(Schema.String),
-  toStageId: StageId,
+  toStageId: Schema.optionalKey(StageId),
   toStageName: Schema.String,
   changedAt: Schema.String,
   /** The acting User. */

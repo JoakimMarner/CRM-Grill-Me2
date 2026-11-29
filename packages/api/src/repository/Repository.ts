@@ -29,10 +29,10 @@ import type {
   CalendarDate,
   StageId
 } from "@crm/domain"
-import { StageHistoryEntryId, type StorageWriteFailed } from "@crm/domain"
+import type { StorageWriteFailed } from "@crm/domain"
 import { Context, Effect, Layer, Option, Ref } from "effect"
-import { randomUUID } from "node:crypto"
 import type { Dataset } from "./Dataset.ts"
+import { stageHistoryEntry, withoutStageId } from "./stageHistory.ts"
 
 /** A change to stored data. It fails, changing nothing, if the data can't be saved. */
 export type Write<A> = Effect.Effect<A, StorageWriteFailed>
@@ -441,21 +441,21 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
             ...(target.kind === "open" ? {} : { closedDate: reassignment.closedDate }),
             updatedAt: reassignment.changedAt
           }
-          history.push({
-            id: StageHistoryEntryId.make(`sh-${randomUUID()}`),
-            workspaceId,
-            opportunityId: o.id,
-            fromStageId: removed.id,
-            fromStageName: removed.name,
-            toStageId: target.id,
-            toStageName: target.name,
-            changedAt: reassignment.changedAt,
-            changedBy: reassignment.changedBy
-          })
+          history.push(stageHistoryEntry({
+            opportunity: o,
+            from: removed,
+            to: target,
+            changedBy: reassignment.changedBy,
+            changedAt: reassignment.changedAt
+          }))
           return updated
         })
+        // The removed Stage's id goes from all of its Workspace's history; the names stay.
+        const stageHistory = [...data.stageHistory, ...history].map((e) =>
+          e.workspaceId === workspaceId ? withoutStageId(e, removed.id) : e
+        )
         const next = withPipeline(
-          { ...data, opportunities, stageHistory: [...data.stageHistory, ...history] },
+          { ...data, opportunities, stageHistory },
           workspaceId,
           pipeline.filter((s) => s !== removed)
         )

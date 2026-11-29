@@ -24,6 +24,7 @@ import {
 import { defaultContactRoleId, defaultContactRoles } from "./defaultContactRoles.ts"
 import { defaultPipeline, defaultStageId } from "./defaultPipeline.ts"
 import type { Dataset } from "./repository/Dataset.ts"
+import { stageHistoryEntry } from "./repository/stageHistory.ts"
 
 const nordlicht = WorkspaceId.make("ws-nordlicht")
 const harbour = WorkspaceId.make("ws-harbour")
@@ -1340,20 +1341,16 @@ export const makeSeed = (now: Date): Dataset => {
       const closedAt = Math.max(Date.parse(o.closedDate), Math.min(Date.parse(`${o.closedDate}T16:00:00.000Z`), latest))
       return i === steps ? closedAt : created + toHour((i * (closedAt - created)) / steps)
     }
-    return path.map((key, i) => {
-      const to = stageOf(key)
-      const from = i === 0 ? undefined : stageOf(path[i - 1]!)
-      return {
+    return path.map((key, i) =>
+      stageHistoryEntry({
         id: StageHistoryEntryId.make(`sh-${o.id}-${i + 1}`),
-        workspaceId: o.workspaceId,
-        opportunityId: o.id,
-        ...(from === undefined ? {} : { fromStageId: from.id, fromStageName: from.name }),
-        toStageId: to.id,
-        toStageName: to.name,
-        changedAt: new Date(changedAt(i)).toISOString(),
-        changedBy: o.ownerId
-      }
-    })
+        opportunity: o,
+        from: i === 0 ? undefined : stageOf(path[i - 1]!),
+        to: stageOf(key),
+        changedBy: o.ownerId,
+        changedAt: new Date(changedAt(i)).toISOString()
+      })
+    )
   }
 
   return { ...records, stageHistory: records.opportunities.flatMap(stageHistoryOf) }

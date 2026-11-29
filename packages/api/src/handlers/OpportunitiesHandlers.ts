@@ -5,9 +5,6 @@ import {
   NotFound,
   type Opportunity,
   OpportunityId,
-  type Stage,
-  type StageHistoryEntry,
-  StageHistoryEntryId,
   type UserId,
   type WorkspaceId
 } from "@crm/domain"
@@ -17,29 +14,12 @@ import { HttpApiBuilder } from "effect/http-api"
 import { randomUUID } from "node:crypto"
 import { Api, CurrentUser } from "../Api.ts"
 import { Repository } from "../repository/Repository.ts"
+import { stageHistoryEntry } from "../repository/stageHistory.ts"
 
 const nowIso = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
 
 /** The calendar date of an ISO timestamp from the Clock. */
 const today = (iso: string) => iso.slice(0, 10)
-
-/** A Stage History entry, copying the Stage names as they are now. `from` is absent on creation. */
-const historyEntry = (
-  opportunity: Opportunity,
-  from: Stage | undefined,
-  to: Stage,
-  changedBy: UserId,
-  changedAt: string
-): StageHistoryEntry => ({
-  id: StageHistoryEntryId.make(`sh-${randomUUID()}`),
-  workspaceId: opportunity.workspaceId,
-  opportunityId: opportunity.id,
-  ...(from === undefined ? {} : { fromStageId: from.id, fromStageName: from.name }),
-  toStageId: to.id,
-  toStageName: to.name,
-  changedAt,
-  changedBy
-})
 
 const notFound = (id: string) => new NotFound({ entity: "Opportunity", id })
 
@@ -95,7 +75,9 @@ export const OpportunitiesHandlers = HttpApiBuilder.group(
             updatedAt: now
           }
           yield* repo.insertOpportunity(opportunity)
-          yield* repo.insertStageHistoryEntry(historyEntry(opportunity, undefined, stage, user.id, now))
+          yield* repo.insertStageHistoryEntry(
+            stageHistoryEntry({ opportunity, to: stage, changedBy: user.id, changedAt: now })
+          )
           return opportunity
         }),
 
@@ -147,7 +129,11 @@ export const OpportunitiesHandlers = HttpApiBuilder.group(
           )
           if (Option.isNone(updated)) return yield* notFound(params.id)
           // Editing only the Closed Date is not a Stage change.
-          if (!stays) yield* repo.insertStageHistoryEntry(historyEntry(updated.value, from, stage, user.id, now))
+          if (!stays) {
+            yield* repo.insertStageHistoryEntry(
+              stageHistoryEntry({ opportunity: updated.value, from, to: stage, changedBy: user.id, changedAt: now })
+            )
+          }
           return updated.value
         })
     })

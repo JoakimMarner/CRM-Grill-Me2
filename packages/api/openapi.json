@@ -3404,7 +3404,6 @@
           "id",
           "workspaceId",
           "opportunityId",
-          "toStageId",
           "toStageName",
           "changedAt",
           "changedBy"
