@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (Stage changes and Stage History)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Board page with one column per Stage in Pipeline order, Closed Stages last
 - [ ] Each column header shows Opportunity count and total Amount in the Workspace's currency
