@@ -351,9 +351,9 @@ function AddStageForm() {
 }
 
 function ContactRoleSettings() {
-  const roles = useContactRoles()
-  if (roles.isPending) return null
-  if (roles.isError) return <p className="text-destructive">Could not load Contact Roles: {roles.error.message}</p>
+  const contactRoles = useContactRoles()
+  if (contactRoles.isPending) return null
+  if (contactRoles.isError) return <p className="text-destructive">Could not load Contact Roles: {contactRoles.error.message}</p>
   return (
     <section aria-labelledby="settings-contact-roles" className="flex flex-col gap-3">
       <h2 id="settings-contact-roles" className="font-heading text-lg font-semibold">
@@ -364,8 +364,8 @@ function ContactRoleSettings() {
         the default and always active.
       </p>
       <ul className="flex flex-col gap-2">
-        {roles.data.map((r) => (
-          <ContactRoleRow key={`${r.id}:${r.name}`} role={r} />
+        {contactRoles.data.map((r) => (
+          <ContactRoleRow key={`${r.id}:${r.name}`} contactRole={r} />
         ))}
       </ul>
       <AddContactRoleForm />
@@ -373,10 +373,10 @@ function ContactRoleSettings() {
   )
 }
 
-function ContactRoleRow({ role }: { role: Schemas['ContactRole'] }) {
+function ContactRoleRow({ contactRole }: { contactRole: Schemas['ContactRole'] }) {
   const rename = useRenameContactRole()
   const setActive = useSetContactRoleActive()
-  const [name, setName] = useState(role.name)
+  const [name, setName] = useState(contactRole.name)
   const error = rename.error ?? setActive.error
   return (
     <li className="flex flex-col gap-2 rounded-md border p-3">
@@ -384,11 +384,11 @@ function ContactRoleRow({ role }: { role: Schemas['ContactRole'] }) {
         className="flex flex-wrap items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault()
-          rename.mutate({ id: role.id, name })
+          rename.mutate({ id: contactRole.id, name })
         }}
       >
         <Input
-          aria-label={`Name of ${role.name}`}
+          aria-label={`Name of ${contactRole.name}`}
           required
           className="w-56"
           value={name}
@@ -398,26 +398,26 @@ function ContactRoleRow({ role }: { role: Schemas['ContactRole'] }) {
           type="submit"
           variant="outline"
           size="sm"
-          aria-label={`Save ${role.name}`}
-          disabled={name === role.name || rename.isPending}
+          aria-label={`Save ${contactRole.name}`}
+          disabled={name === contactRole.name || rename.isPending}
         >
           Save
         </Button>
-        {role.isDefault ? (
+        {contactRole.isDefault ? (
           <span className="text-sm text-muted-foreground">Default</span>
         ) : (
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            aria-label={`${role.active ? 'Deactivate' : 'Reactivate'} ${role.name}`}
+            aria-label={`${contactRole.active ? 'Deactivate' : 'Reactivate'} ${contactRole.name}`}
             disabled={setActive.isPending}
-            onClick={() => setActive.mutate({ id: role.id, active: !role.active })}
+            onClick={() => setActive.mutate({ id: contactRole.id, active: !contactRole.active })}
           >
-            {role.active ? 'Deactivate' : 'Reactivate'}
+            {contactRole.active ? 'Deactivate' : 'Reactivate'}
           </Button>
         )}
-        {!role.active && <span className="text-sm text-muted-foreground">(inactive)</span>}
+        {!contactRole.active && <span className="text-sm text-muted-foreground">(inactive)</span>}
       </form>
       {error && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
     </li>

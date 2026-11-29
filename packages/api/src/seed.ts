@@ -1,6 +1,6 @@
 // Hand-written demo seed. `pnpm reset` writes it to the data file.
 // Every date is written as a number of days relative to the (UTC) day the seed
-// is applied, so the demo always has Overdue deals, recent wins and a Pipeline
+// is applied, so the demo always has Overdue Opportunities, recent wins and a Pipeline
 // over the next six months.
 import {
   type Company,
@@ -49,7 +49,7 @@ const OPEN_KEYS = ["qualify", "discover", "demo", "propose", "negotiate"]
 /**
  * The Stage keys each closed seeded Opportunity moved through. Open ones walk
  * up the Pipeline from Qualify to their current Stage. A one-step path is a
- * backfilled deal: created directly in its Closed Stage, after its Closed Date.
+ * backfilled Opportunity: created directly in its Closed Stage, after its Closed Date.
  */
 const HISTORY_PATHS: Record<string, ReadonlyArray<string>> = {
   // Nordlicht GmbH
@@ -141,12 +141,12 @@ export const makeSeed = (now: Date): Dataset => {
     workspaceId: WorkspaceId,
     opportunityId: string,
     contactId: string,
-    roleKey: string
+    contactRoleKey: string
   ): OpportunityContact => ({
     workspaceId,
     opportunityId: OpportunityId.make(opportunityId),
     contactId: ContactId.make(contactId),
-    contactRoleId: defaultContactRoleId(workspaceId, roleKey)
+    contactRoleId: defaultContactRoleId(workspaceId, contactRoleKey)
   })
 
   /** `daysAgo` and `time` give the Note's creation instant. */
@@ -993,7 +993,7 @@ export const makeSeed = (now: Date): Dataset => {
         opened: -100,
         expectedClose: 101
       }),
-      // Largest Harbour deal, and Overdue.
+      // Largest Harbour Opportunity, and Overdue.
       opportunity(harbour, "op-hp-mersey-meters", "negotiate", {
         name: "Mersey smart meters",
         amount: 15_000_000,
@@ -1002,7 +1002,7 @@ export const makeSeed = (now: Date): Dataset => {
         opened: -120,
         expectedClose: -37
       }),
-      // Grace's only Negotiate deal.
+      // Grace's only Negotiate Opportunity.
       opportunity(harbour, "op-hp-solent-charter", "negotiate", {
         name: "Solent charter platform",
         amount: 3_200_000,
@@ -1337,7 +1337,7 @@ export const makeSeed = (now: Date): Dataset => {
     const changedAt = (i: number) => {
       if (i === 0) return created
       if (o.closedDate === undefined) return created + i * toHour(Math.min(MAX_STEP_MS, (lastOpenMove - created) / steps))
-      // At 16:00 on the Closed Date, or earlier for a deal closed today, so it is never in the future.
+      // At 16:00 on the Closed Date, or earlier for an Opportunity closed today, so it is never in the future.
       const closedAt = Math.max(Date.parse(o.closedDate), Math.min(Date.parse(`${o.closedDate}T16:00:00.000Z`), latest))
       return i === steps ? closedAt : created + toHour((i * (closedAt - created)) / steps)
     }

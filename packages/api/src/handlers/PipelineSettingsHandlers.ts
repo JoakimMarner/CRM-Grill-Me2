@@ -1,7 +1,6 @@
 import {
   ClosedStageNotRemovable,
   ClosedStageProbabilityFixed,
-  Forbidden,
   LastOpenStage,
   NotFound,
   type Stage,
@@ -11,27 +10,19 @@ import {
   TargetStageRequired,
   type User
 } from "@crm/domain"
-import { mayConfigure } from "@crm/domain/access"
-import { Clock, Effect } from "effect"
+import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { randomUUID } from "node:crypto"
-import { Api, CurrentUser } from "../Api.ts"
+import { Api } from "../Api.ts"
+import { nowIso, today } from "../clock.ts"
 import { Repository } from "../repository/Repository.ts"
+import * as Configuration from "./configuration.ts"
 
-/** The acting User, if they may configure the Workspace; otherwise 403. */
-const requireAdmin = Effect.gen(function*() {
-  const user = yield* CurrentUser
-  if (!mayConfigure(user)) return yield* new Forbidden({ message: "Only an Admin may configure the Pipeline" })
-  return user
-})
-
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+const requireAdmin = Configuration.requireAdmin("Only an Admin may configure the Pipeline")
 
 /** 409 if another Stage of the Pipeline already has this name. */
 const requireUniqueName = (pipeline: ReadonlyArray<Stage>, name: string, except?: StageId) =>
-  pipeline.some((s) => s.id !== except && sameName(s.name, name))
-    ? Effect.fail(new StageNameTaken({ name: name.trim() }))
-    : Effect.void
+  Configuration.requireUniqueName(pipeline, name, (taken) => new StageNameTaken({ name: taken }), except)
 
 const stageNotFound = (id: string) => new NotFound({ entity: "Stage", id })
 
@@ -102,15 +93,14 @@ export const PipelineSettingsHandlers = HttpApiBuilder.group(
             return yield* new TargetStageRequired({ stageId: stage.id, opportunities: held })
           }
 
-          const changedAt = new Date(yield* Clock.currentTimeMillis).toISOString()
           yield* repo.removeStage(
             user.workspaceId,
             stage.id,
             query.targetStageId === undefined ? undefined : {
               toStageId: query.targetStageId,
-              closedDate: changedAt.slice(0, 10),
+              closedDate: yield* today,
               changedBy: user.id,
-              changedAt
+              changedAt: yield* nowIso
             }
           )
         })

@@ -1,12 +1,11 @@
 import { type CompanyId, ContactId, Forbidden, NotFound, type WorkspaceId } from "@crm/domain"
 import { mayDelete } from "@crm/domain/access"
-import { Clock, Effect, Option } from "effect"
+import { Effect, Option } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { randomUUID } from "node:crypto"
 import { Api, CurrentUser } from "../Api.ts"
+import { nowIso } from "../clock.ts"
 import { Repository } from "../repository/Repository.ts"
-
-const nowIso = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
 
 const notFound = (id: string) => new NotFound({ entity: "Contact", id })
 

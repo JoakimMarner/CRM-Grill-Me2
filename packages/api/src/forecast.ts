@@ -37,10 +37,10 @@ export const computeForecast = (input: ForecastInput): ReadonlyArray<ForecastRow
 
   /**
    * Amount × Win Probability summed exactly in hundredths of a minor unit,
-   * then rounded half up once, so per-deal rounding errors don't add up.
+   * then rounded half up once, so per-Opportunity rounding errors don't add up.
    */
-  const weighted = (deals: ReadonlyArray<Opportunity>) => {
-    const hundredths = deals.reduce((sum, o) => sum + o.amount * (stageById.get(o.stageId)?.winProbability ?? 0), 0)
+  const weighted = (opportunities: ReadonlyArray<Opportunity>) => {
+    const hundredths = opportunities.reduce((sum, o) => sum + o.amount * (stageById.get(o.stageId)?.winProbability ?? 0), 0)
     return Math.floor((hundredths + 50) / 100)
   }
 

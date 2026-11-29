@@ -6,11 +6,11 @@ import { href } from '@/router'
 export function ContactOpportunities({ contactId }: { contactId: string }) {
   const links = useContactOpportunities(contactId)
   const opportunities = useOpportunities()
-  const roles = useContactRoles()
+  const contactRoles = useContactRoles()
   const nameOf = (id: string) => opportunities.data?.find((o) => o.id === id)?.name ?? id
   const roleOf = (id: string) => {
-    const role = roles.data?.find((r) => r.id === id)
-    return role && contactRoleLabel(role)
+    const contactRole = contactRoles.data?.find((r) => r.id === id)
+    return contactRole && contactRoleLabel(contactRole)
   }
 
   return (

@@ -9,17 +9,13 @@ import {
   type WorkspaceId
 } from "@crm/domain"
 import { mayDelete } from "@crm/domain/access"
-import { Clock, Effect, Option } from "effect"
+import { Effect, Option } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { randomUUID } from "node:crypto"
 import { Api, CurrentUser } from "../Api.ts"
+import { nowIso, today } from "../clock.ts"
 import { Repository } from "../repository/Repository.ts"
 import { stageHistoryEntry } from "../repository/stageHistory.ts"
-
-const nowIso = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
-
-/** The calendar date of an ISO timestamp from the Clock. */
-const today = (iso: string) => iso.slice(0, 10)
 
 const notFound = (id: string) => new NotFound({ entity: "Opportunity", id })
 
@@ -66,7 +62,7 @@ export const OpportunitiesHandlers = HttpApiBuilder.group(
           const { closedDate, ...fields } = payload
           const opportunity: Opportunity = {
             ...fields,
-            ...(stage.kind === "open" ? {} : { closedDate: closedDate ?? today(now) }),
+            ...(stage.kind === "open" ? {} : { closedDate: closedDate ?? (yield* today) }),
             ownerId,
             id: OpportunityId.make(`op-${randomUUID()}`),
             workspaceId: user.workspaceId,
@@ -120,7 +116,7 @@ export const OpportunitiesHandlers = HttpApiBuilder.group(
           const stays = stage.id === current.value.stageId
           const closedDate = stage.kind === "open"
             ? undefined
-            : payload.closedDate ?? (stays ? current.value.closedDate : undefined) ?? today(now)
+            : payload.closedDate ?? (stays ? current.value.closedDate : undefined) ?? (yield* today)
           const updated = yield* repo.setOpportunityStage(
             user.workspaceId,
             params.id,

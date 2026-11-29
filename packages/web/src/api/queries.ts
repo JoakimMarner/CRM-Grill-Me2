@@ -182,8 +182,8 @@ export const useContactRoles = () =>
     queryFn: async () => unwrap(await api.GET('/api/contact-roles')),
   })
 
-// Contact Role configuration (Admin). Links keep their role ids, so only the
-// role list needs refreshing.
+// Contact Role configuration (Admin). Links keep their Contact Role ids, so only the
+// Contact Role list needs refreshing.
 const useContactRolesMutation = <A,>(mutationFn: (arg: A) => Promise<unknown>) => {
   const queryClient = useQueryClient()
   return useMutation({ mutationFn, onSuccess: () => queryClient.invalidateQueries({ queryKey: ['contactRoles'] }) })

@@ -201,7 +201,7 @@ export type OpportunityInput = typeof OpportunityInput.Type
 
 /**
  * Create payload: the Owner defaults to the creating User. The Stage may be a
- * Closed Stage (backfilling a deal that already closed); its Closed Date then
+ * Closed Stage (backfilling an Opportunity that already closed); its Closed Date then
  * defaults to today. A Closed Date sent with an Open Stage is ignored.
  */
 export const NewOpportunity = Schema.Struct({
@@ -335,7 +335,7 @@ export class ContactRoleInactive extends Schema.TaggedError<ContactRoleInactive>
 
 /** Add and rename payload. */
 export const ContactRoleInput = Schema.Struct({
-  /** Required, unique within the Workspace across active and inactive roles (ignoring case and surrounding spaces). */
+  /** Required, unique within the Workspace across active and Inactive Contact Roles (ignoring case and surrounding spaces). */
   name: Schema.NonEmptyString.check(Schema.isPattern(/\S/))
 }).annotate({ identifier: "ContactRoleInput" })
 export type ContactRoleInput = typeof ContactRoleInput.Type

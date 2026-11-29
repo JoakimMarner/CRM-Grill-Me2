@@ -31,7 +31,7 @@ export function NewOpportunityPage({ user, workspace }: { user: Schemas['User'];
       submitLabel="Create Opportunity"
       workspace={workspace}
       initial={{ name: '', amount: '', expectedCloseDate: '', companyId: '', ownerId: user.id }}
-      // The Stage is chosen at creation; a Closed Stage backfills a deal that already closed (Closed Date: today).
+      // The Stage is chosen at creation; a Closed Stage backfills an Opportunity that already closed (Closed Date: today).
       stages={allStages}
       initialStageId={allStages.find((s) => s.kind === 'open')?.id ?? ''}
       cancelHref={href({ page: 'opportunities' })}

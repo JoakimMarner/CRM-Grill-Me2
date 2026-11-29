@@ -8,13 +8,12 @@ import {
   OpportunityId,
   type User
 } from "@crm/domain"
-import { Clock, Effect, Option } from "effect"
+import { Effect, Option } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { randomUUID } from "node:crypto"
 import { Api, CurrentUser } from "../Api.ts"
+import { nowIso } from "../clock.ts"
 import { Repository } from "../repository/Repository.ts"
-
-const nowIso = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
 
 export const NotesHandlers = HttpApiBuilder.group(
   Api,

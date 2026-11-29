@@ -1,5 +1,5 @@
 // The Contacts linked to an Opportunity, each with its Contact Role: link a
-// Contact of the Opportunity's Company, change a role, or unlink.
+// Contact of the Opportunity's Company, change a Contact Role, or unlink.
 import { type FormEvent, useState } from 'react'
 import type { Schemas } from '@/api/client'
 import {
@@ -21,7 +21,7 @@ const selectClass = 'h-8 rounded-md border border-input bg-transparent px-2 text
 export function OpportunityContacts({ opportunity }: { opportunity: Schemas['Opportunity'] }) {
   const links = useOpportunityContacts(opportunity.id)
   const contacts = useCompanyContacts(opportunity.companyId)
-  const roles = useContactRoles()
+  const contactRoles = useContactRoles()
   const setRole = useSetContactRole(opportunity.id)
   const unlink = useUnlinkContact(opportunity.id)
 
@@ -54,8 +54,8 @@ export function OpportunityContacts({ opportunity }: { opportunity: Schemas['Opp
                 value={link.contactRoleId}
                 onChange={(e) => setRole.mutate({ contactId: link.contactId, contactRoleId: e.target.value })}
               >
-                {/* Only active roles can be chosen; a link keeps its Inactive one until changed. */}
-                {roles.data
+                {/* Only active Contact Roles can be chosen; a link keeps its Inactive one until changed. */}
+                {contactRoles.data
                   ?.filter((r) => r.active || r.id === link.contactRoleId)
                   .map((r) => (
                     <option key={r.id} value={r.id} disabled={!r.active}>
@@ -77,8 +77,8 @@ export function OpportunityContacts({ opportunity }: { opportunity: Schemas['Opp
         })}
       </ul>
       {failure && <p className="text-destructive">Could not save: {failure.message}</p>}
-      {unlinked.length > 0 && roles.data && (
-        <LinkContactForm opportunityId={opportunity.id} contacts={unlinked} roles={roles.data} />
+      {unlinked.length > 0 && contactRoles.data && (
+        <LinkContactForm opportunityId={opportunity.id} contacts={unlinked} contactRoles={contactRoles.data} />
       )}
     </section>
   )
@@ -87,11 +87,11 @@ export function OpportunityContacts({ opportunity }: { opportunity: Schemas['Opp
 function LinkContactForm(props: {
   opportunityId: string
   contacts: ReadonlyArray<Schemas['Contact']>
-  roles: ReadonlyArray<Schemas['ContactRole']>
+  contactRoles: ReadonlyArray<Schemas['ContactRole']>
 }) {
-  const { opportunityId, contacts, roles } = props
+  const { opportunityId, contacts, contactRoles } = props
   const link = useLinkContact(opportunityId)
-  const defaultRoleId = roles.find((r) => r.isDefault)?.id ?? ''
+  const defaultRoleId = contactRoles.find((r) => r.isDefault)?.id ?? ''
   const [contactId, setContactId] = useState('')
   const [contactRoleId, setContactRoleId] = useState(defaultRoleId)
   // A Contact that was just linked drops out of the choices.
@@ -132,7 +132,7 @@ function LinkContactForm(props: {
           value={contactRoleId}
           onChange={(e) => setContactRoleId(e.target.value)}
         >
-          {roles
+          {contactRoles
             .filter((r) => r.active)
             .map((r) => (
               <option key={r.id} value={r.id}>
