@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/opportunities/{id}/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["opportunities.changeStage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contact-roles": {
         parameters: {
             query?: never;
@@ -220,6 +236,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["opportunityContacts.listForContact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/opportunities/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stageHistory.listForOpportunity"];
         put?: never;
         post?: never;
         delete?: never;
@@ -304,6 +336,17 @@ export interface components {
         NoteInput: {
             text: string;
         };
+        StageHistoryEntry: {
+            id: string;
+            workspaceId: string;
+            opportunityId: string;
+            fromStageId?: string;
+            fromStageName?: string;
+            toStageId: string;
+            toStageName: string;
+            changedAt: string;
+            changedBy: string;
+        };
         OpportunityContact: {
             workspaceId: string;
             opportunityId: string;
@@ -336,11 +379,6 @@ export interface components {
             active: boolean;
             isDefault: boolean;
         };
-        ForbiddenEncoded: {
-            /** @enum {string} */
-            _tag: "Forbidden";
-            message: string;
-        };
         Opportunity: {
             id: string;
             workspaceId: string;
@@ -350,9 +388,19 @@ export interface components {
             ownerId: string;
             companyId: string;
             stageId: string;
+            closedDate?: string;
             createdBy: string;
             createdAt: string;
             updatedAt: string;
+        };
+        StageChange: {
+            stageId: string;
+            closedDate?: string;
+        };
+        ForbiddenEncoded: {
+            /** @enum {string} */
+            _tag: "Forbidden";
+            message: string;
         };
         OpportunityInput: {
             name: string;
@@ -361,11 +409,6 @@ export interface components {
             ownerId: string;
             companyId: string;
         };
-        StageNotOpenEncoded: {
-            /** @enum {string} */
-            _tag: "StageNotOpen";
-            stageId: string;
-        };
         NewOpportunity: {
             name: string;
             amount: number;
@@ -373,6 +416,7 @@ export interface components {
             ownerId?: string;
             companyId: string;
             stageId: string;
+            closedDate?: string;
         };
         Stage: {
             id: string;
@@ -1046,15 +1090,6 @@ export interface operations {
                     "application/json": components["schemas"]["NotFoundEncoded"];
                 };
             };
-            /** @description StageNotOpen */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StageNotOpenEncoded"];
-                };
-            };
         };
     };
     "opportunities.get": {
@@ -1175,6 +1210,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ForbiddenEncoded"];
+                };
+            };
+            /** @description NotFound */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+        };
+    };
+    "opportunities.changeStage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageChange"];
+            };
+        };
+        responses: {
+            /** @description Opportunity */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Opportunity"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnauthorizedEncoded"];
                 };
             };
             /** @description NotFound */
@@ -1412,6 +1491,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpportunityContact"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnauthorizedEncoded"];
+                };
+            };
+            /** @description NotFound */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotFoundEncoded"];
+                };
+            };
+        };
+    };
+    "stageHistory.listForOpportunity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageHistoryEntry"][];
                 };
             };
             /** @description Unauthorized */

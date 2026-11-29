@@ -19,6 +19,8 @@ import type {
   OpportunityId,
   OpportunityInput,
   Stage,
+  StageChange,
+  StageHistoryEntry,
   User,
   UserId,
   UserWithWorkspace,
@@ -95,6 +97,21 @@ export class Repository extends Context.Service<Repository, {
   ) => Effect.Effect<Option.Option<Opportunity>>
   /** Returns false if there was no such Opportunity in this Workspace. */
   readonly deleteOpportunity: (workspaceId: WorkspaceId, id: OpportunityId) => Effect.Effect<boolean>
+  /** Sets the Stage and Closed Date (an omitted Closed Date is cleared); none if not in this Workspace. */
+  readonly setOpportunityStage: (
+    workspaceId: WorkspaceId,
+    id: OpportunityId,
+    stage: StageChange,
+    updatedAt: string
+  ) => Effect.Effect<Option.Option<Opportunity>>
+
+  /** One Opportunity's Stage History, newest first. Entries are never updated; they go with their Opportunity. */
+  readonly listStageHistory: (
+    workspaceId: WorkspaceId,
+    opportunityId: OpportunityId
+  ) => Effect.Effect<ReadonlyArray<StageHistoryEntry>>
+  /** Appends an entry in its own `workspaceId`. */
+  readonly insertStageHistoryEntry: (entry: StageHistoryEntry) => Effect.Effect<void>
 
   /** The Workspace's Contact Roles, in list order (Stakeholder first). */
   readonly listContactRoles: (workspaceId: WorkspaceId) => Effect.Effect<ReadonlyArray<ContactRole>>
@@ -242,8 +259,8 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
       store.modify((data) => {
         const current = findOpportunity(data, workspaceId, id)
         if (current === undefined) return [Option.none(), data]
-        const { stageId, createdBy, createdAt } = current
-        const updated: Opportunity = { id, workspaceId, ...fields, stageId, createdBy, createdAt, updatedAt }
+        // Keeps the Stage, Closed Date and Creator: every other field comes from `fields`.
+        const updated: Opportunity = { ...current, ...fields, updatedAt }
         return [
           Option.some(updated),
           withoutBrokenLinks({ ...data, opportunities: data.opportunities.map((o) => (o === current ? updated : o)) })
@@ -258,10 +275,29 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
           withoutBrokenLinks({
             ...data,
             opportunities: data.opportunities.filter((o) => o !== current),
-            notes: withoutNotesOn(data, current, "opportunity")
+            notes: withoutNotesOn(data, current, "opportunity"),
+            stageHistory: data.stageHistory.filter((e) => !(e.workspaceId === workspaceId && e.opportunityId === id))
           })
         ]
       }),
+    setOpportunityStage: (workspaceId, id, stage, updatedAt) =>
+      store.modify((data) => {
+        const current = findOpportunity(data, workspaceId, id)
+        if (current === undefined) return [Option.none(), data]
+        const { closedDate: _, ...rest } = current
+        const updated: Opportunity = { ...rest, ...stage, updatedAt }
+        return [
+          Option.some(updated),
+          { ...data, opportunities: data.opportunities.map((o) => (o === current ? updated : o)) }
+        ]
+      }),
+
+    listStageHistory: (workspaceId, opportunityId) =>
+      query((data) =>
+        data.stageHistory.filter((e) => e.workspaceId === workspaceId && e.opportunityId === opportunityId).reverse()
+      ),
+    insertStageHistoryEntry: (entry) =>
+      store.modify((data) => [undefined, { ...data, stageHistory: [...data.stageHistory, entry] }]),
 
     listContactRoles: (workspaceId) => query((data) => data.contactRoles.filter((r) => r.workspaceId === workspaceId)),
 

@@ -24,16 +24,16 @@ export function NewOpportunityPage({ user, workspace }: { user: Schemas['User'];
   const create = useCreateOpportunity()
   const stages = useStages()
   if (stages.isPending) return null
-  const openStages = (stages.data ?? []).filter((s) => s.kind === 'open')
+  const allStages = stages.data ?? []
   return (
     <OpportunityForm
       title="New Opportunity"
       submitLabel="Create Opportunity"
       workspace={workspace}
       initial={{ name: '', amount: '', expectedCloseDate: '', companyId: '', ownerId: user.id }}
-      // The Stage is chosen at creation, from the Open Stages.
-      stages={openStages}
-      initialStageId={openStages[0]?.id ?? ''}
+      // The Stage is chosen at creation; a Closed Stage backfills a deal that already closed (Closed Date: today).
+      stages={allStages}
+      initialStageId={allStages.find((s) => s.kind === 'open')?.id ?? ''}
       cancelHref={href({ page: 'opportunities' })}
       pending={create.isPending}
       error={create.error}

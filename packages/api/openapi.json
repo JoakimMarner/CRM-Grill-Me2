@@ -776,16 +776,6 @@
                 }
               }
             }
-          },
-          "409": {
-            "description": "StageNotOpen",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StageNotOpenEncoded"
-                }
-              }
-            }
           }
         },
         "requestBody": {
@@ -971,6 +961,71 @@
               }
             }
           }
+        }
+      }
+    },
+    "/api/opportunities/{id}/stage": {
+      "put": {
+        "tags": [
+          "opportunities"
+        ],
+        "operationId": "opportunities.changeStage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "actingUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opportunity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Opportunity"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedEncoded"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundEncoded"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StageChange"
+              }
+            }
+          },
+          "required": true
         }
       }
     },
@@ -1308,6 +1363,64 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/OpportunityContact"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedEncoded"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundEncoded"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/opportunities/{id}/history": {
+      "get": {
+        "tags": [
+          "stageHistory"
+        ],
+        "operationId": "stageHistory.listForOpportunity",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "actingUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StageHistoryEntry"
                   }
                 }
               }
@@ -1799,6 +1912,48 @@
         ],
         "additionalProperties": false
       },
+      "StageHistoryEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "opportunityId": {
+            "type": "string"
+          },
+          "fromStageId": {
+            "type": "string"
+          },
+          "fromStageName": {
+            "type": "string"
+          },
+          "toStageId": {
+            "type": "string"
+          },
+          "toStageName": {
+            "type": "string"
+          },
+          "changedAt": {
+            "type": "string"
+          },
+          "changedBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "opportunityId",
+          "toStageId",
+          "toStageName",
+          "changedAt",
+          "changedBy"
+        ],
+        "additionalProperties": false
+      },
       "OpportunityContact": {
         "type": "object",
         "properties": {
@@ -1924,25 +2079,6 @@
         ],
         "additionalProperties": false
       },
-      "ForbiddenEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "Forbidden"
-            ]
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "_tag",
-          "message"
-        ],
-        "additionalProperties": false
-      },
       "Opportunity": {
         "type": "object",
         "properties": {
@@ -1973,6 +2109,9 @@
           "stageId": {
             "type": "string"
           },
+          "closedDate": {
+            "type": "string"
+          },
           "createdBy": {
             "type": "string"
           },
@@ -1995,6 +2134,40 @@
           "createdBy",
           "createdAt",
           "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "StageChange": {
+        "type": "object",
+        "properties": {
+          "stageId": {
+            "type": "string"
+          },
+          "closedDate": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "stageId"
+        ],
+        "additionalProperties": false
+      },
+      "ForbiddenEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "Forbidden"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "_tag",
+          "message"
         ],
         "additionalProperties": false
       },
@@ -2029,25 +2202,6 @@
         ],
         "additionalProperties": false
       },
-      "StageNotOpenEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "StageNotOpen"
-            ]
-          },
-          "stageId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "_tag",
-          "stageId"
-        ],
-        "additionalProperties": false
-      },
       "NewOpportunity": {
         "type": "object",
         "properties": {
@@ -2070,6 +2224,9 @@
             "type": "string"
           },
           "stageId": {
+            "type": "string"
+          },
+          "closedDate": {
             "type": "string"
           }
         },
@@ -2399,6 +2556,9 @@
     },
     {
       "name": "opportunityContacts"
+    },
+    {
+      "name": "stageHistory"
     },
     {
       "name": "notes"

@@ -3,6 +3,9 @@ import { ApiError, type Schemas } from '@/api/client'
 import { useCompanies, useDeleteOpportunity, useOpportunity, useStages, useWorkspaceUsers } from '@/api/queries'
 import { OpportunityContacts } from '@/components/OpportunityContacts'
 import { OverdueBadge } from '@/components/Overdue'
+import { ClosedDateEditor, StageSelect } from '@/components/StageControl'
+import { StageHistoryList } from '@/components/StageHistoryList'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { NotesTimeline } from '@/components/NotesTimeline'
 import { Button } from '@/components/ui/button'
 import { formatAmount } from '@/lib/money'
@@ -68,13 +71,33 @@ export function OpportunityPage({ id, user, workspace }: Props) {
           {o.expectedCloseDate}
           <OverdueBadge opportunity={o} stage={stage} />
         </dd>
-        <dt className="text-muted-foreground">Stage</dt>
-        <dd>{stage ? `${stage.name} (${stage.winProbability}%)` : '–'}</dd>
+        <dt className="text-muted-foreground">
+          <label htmlFor="opportunity-stage">Stage</label>
+        </dt>
+        <dd>{stages.data && <StageSelect opportunity={o} stages={stages.data} />}</dd>
+        {o.closedDate !== undefined && (
+          <>
+            <dt className="text-muted-foreground">
+              <label htmlFor="opportunity-closed-date">Closed Date</label>
+            </dt>
+            <dd>
+              <ClosedDateEditor key={`${o.stageId} ${o.closedDate}`} opportunity={o} />
+            </dd>
+          </>
+        )}
         <dt className="text-muted-foreground">Owner</dt>
         <dd>{nameOf(o.ownerId)}</dd>
       </dl>
       {nameOf(o.createdBy) && <p className="text-sm text-muted-foreground">Created by {nameOf(o.createdBy)}</p>}
       <OpportunityContacts opportunity={o} />
+      <Tabs defaultValue="history" className="max-w-xl">
+        <TabsList>
+          <TabsTrigger value="history">History</TabsTrigger>
+        </TabsList>
+        <TabsContent value="history">
+          <StageHistoryList opportunityId={id} users={users.data} />
+        </TabsContent>
+      </Tabs>
       <NotesTimeline parentType="opportunity" parentId={id} workspaceId={workspace.id} />
     </section>
   )

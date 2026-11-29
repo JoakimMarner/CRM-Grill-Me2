@@ -9,6 +9,8 @@ import {
   NoteId,
   type NoteParentType,
   OpportunityId,
+  StageHistoryEntryId,
+  StageId,
   UserId,
   WorkspaceId
 } from "@crm/domain"
@@ -281,6 +283,57 @@ export const repositoryContract = (
           }
           assert.strictEqual((yield* repo.countCompanyDependants(harbour, companyId)).opportunities, 2)
           assert.strictEqual((yield* repo.countCompanyDependants(nordlicht, companyId)).opportunities, 1)
+        })
+      ))
+
+    it.effect("sets an Opportunity's Stage and Closed Date, within its own Workspace only", () =>
+      withRepository((repo) =>
+        Effect.gen(function*() {
+          const id = OpportunityId.make("op-hp-mersey-meters")
+          const won = StageId.make("st-ws-harbour-won")
+          const closed = yield* repo.setOpportunityStage(harbour, id, { stageId: won, closedDate: "2026-03-01" }, "t1")
+          assert.deepStrictEqual(
+            [Option.getOrThrow(closed).stageId, Option.getOrThrow(closed).closedDate],
+            [won, "2026-03-01"]
+          )
+          const reopened = yield* repo.setOpportunityStage(
+            harbour,
+            id,
+            { stageId: StageId.make("st-ws-harbour-qualify") },
+            "t2"
+          )
+          assert.notProperty(Option.getOrThrow(reopened), "closedDate")
+          assert.deepStrictEqual(Option.getOrThrow(yield* repo.getOpportunity(harbour, id)), Option.getOrThrow(reopened))
+          assert.isTrue(Option.isNone(yield* repo.setOpportunityStage(nordlicht, id, { stageId: won }, "t3")))
+        })
+      ))
+
+    it.effect("keeps Stage History per Opportunity, newest first, and deletes it with the Opportunity", () =>
+      withRepository((repo) =>
+        Effect.gen(function*() {
+          const id = OpportunityId.make("op-hp-mersey-meters")
+          const seeded = yield* repo.listStageHistory(harbour, id)
+          assert.isAbove(seeded.length, 0)
+          const entry = {
+            id: StageHistoryEntryId.make("sh-test"),
+            workspaceId: harbour,
+            opportunityId: id,
+            fromStageId: StageId.make("st-ws-harbour-negotiate"),
+            fromStageName: "Negotiate",
+            toStageId: StageId.make("st-ws-harbour-won"),
+            toStageName: "Won",
+            changedAt: "2026-03-01T00:00:00.000Z",
+            changedBy: UserId.make("u-tom")
+          }
+          yield* repo.insertStageHistoryEntry(entry)
+          assert.deepStrictEqual(yield* repo.listStageHistory(harbour, id), [entry, ...seeded])
+          assert.deepStrictEqual(yield* repo.listStageHistory(nordlicht, id), [])
+
+          const other = OpportunityId.make("op-hp-solent-charter")
+          const otherHistory = yield* repo.listStageHistory(harbour, other)
+          assert.isTrue(yield* repo.deleteOpportunity(harbour, id))
+          assert.deepStrictEqual(yield* repo.listStageHistory(harbour, id), [])
+          assert.deepStrictEqual(yield* repo.listStageHistory(harbour, other), otherHistory)
         })
       ))
 
