@@ -10,6 +10,8 @@ import type {
   ContactId,
   ContactInput,
   CurrencyCode,
+  Note,
+  NoteParentType,
   Opportunity,
   OpportunityId,
   OpportunityInput,
@@ -90,6 +92,15 @@ export class Repository extends Context.Service<Repository, {
   ) => Effect.Effect<Option.Option<Opportunity>>
   /** Returns false if there was no such Opportunity in this Workspace. */
   readonly deleteOpportunity: (workspaceId: WorkspaceId, id: OpportunityId) => Effect.Effect<boolean>
+
+  /** The Notes on one record, newest first. Deleting a record deletes its Notes. */
+  readonly listNotes: (
+    workspaceId: WorkspaceId,
+    parentType: NoteParentType,
+    parentId: string
+  ) => Effect.Effect<ReadonlyArray<Note>>
+  /** Stores a new Note in its own `workspaceId`. Notes are never updated or deleted on their own. */
+  readonly insertNote: (note: Note) => Effect.Effect<void>
 }>()("crm/Repository") {
   /** In-memory implementation (tests). */
   static readonly layerMemory = (initial: Dataset) =>
@@ -151,7 +162,14 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
       store.modify((data) => {
         const current = findCompany(data, workspaceId, id)
         if (current === undefined) return [false, data]
-        return [true, { ...data, companies: data.companies.filter((c) => c !== current) }]
+        return [
+          true,
+          {
+            ...data,
+            companies: data.companies.filter((c) => c !== current),
+            notes: withoutNotesOn(data, current, "company")
+          }
+        ]
       }),
     countCompanyDependants: (workspaceId, id) =>
       query((data) => ({
@@ -174,7 +192,14 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
       store.modify((data) => {
         const current = findContact(data, workspaceId, id)
         if (current === undefined) return [false, data]
-        return [true, { ...data, contacts: data.contacts.filter((c) => c !== current) }]
+        return [
+          true,
+          {
+            ...data,
+            contacts: data.contacts.filter((c) => c !== current),
+            notes: withoutNotesOn(data, current, "contact")
+          }
+        ]
       }),
 
     listStages: (workspaceId) =>
@@ -201,8 +226,25 @@ export const makeRepository = (store: DatasetStore): Repository["Service"] => {
       store.modify((data) => {
         const current = findOpportunity(data, workspaceId, id)
         if (current === undefined) return [false, data]
-        return [true, { ...data, opportunities: data.opportunities.filter((o) => o !== current) }]
-      })
+        return [
+          true,
+          {
+            ...data,
+            opportunities: data.opportunities.filter((o) => o !== current),
+            notes: withoutNotesOn(data, current, "opportunity")
+          }
+        ]
+      }),
+
+    listNotes: (workspaceId, parentType, parentId) =>
+      query((data) =>
+        data.notes
+          .filter((n) => n.workspaceId === workspaceId && n.parentType === parentType && n.parentId === parentId)
+          // Stored oldest first; reversing keeps later-written Notes ahead of earlier ones with the same time.
+          .reverse()
+          .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
+      ),
+    insertNote: (note) => store.modify((data) => [undefined, { ...data, notes: [...data.notes, note] }])
   })
 }
 
@@ -214,3 +256,13 @@ const findContact = (data: Dataset, workspaceId: WorkspaceId, id: ContactId) =>
 
 const findOpportunity = (data: Dataset, workspaceId: WorkspaceId, id: OpportunityId) =>
   data.opportunities.find((o) => o.workspaceId === workspaceId && o.id === id)
+
+/** The Dataset's Notes minus those on a record that is being deleted. */
+const withoutNotesOn = (
+  data: Dataset,
+  record: { readonly id: string; readonly workspaceId: WorkspaceId },
+  parentType: NoteParentType
+) =>
+  data.notes.filter((n) =>
+    !(n.workspaceId === record.workspaceId && n.parentType === parentType && n.parentId === record.id)
+  )

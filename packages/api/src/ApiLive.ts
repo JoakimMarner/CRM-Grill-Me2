@@ -7,12 +7,13 @@ import { ActingUserLive } from "./ActingUserLive.ts"
 import { Api } from "./Api.ts"
 import { CompaniesHandlers } from "./handlers/CompaniesHandlers.ts"
 import { ContactsHandlers } from "./handlers/ContactsHandlers.ts"
+import { NotesHandlers } from "./handlers/NotesHandlers.ts"
 import { OpportunitiesHandlers } from "./handlers/OpportunitiesHandlers.ts"
 import { PublicHandlers } from "./handlers/PublicHandlers.ts"
 import { SessionHandlers } from "./handlers/SessionHandlers.ts"
 import { StagesHandlers } from "./handlers/StagesHandlers.ts"
 
 export const ApiLive = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }).pipe(
-  Layer.provide([PublicHandlers, SessionHandlers, CompaniesHandlers, ContactsHandlers, StagesHandlers, OpportunitiesHandlers]),
+  Layer.provide([PublicHandlers, SessionHandlers, CompaniesHandlers, ContactsHandlers, StagesHandlers, OpportunitiesHandlers, NotesHandlers]),
   Layer.provide(ActingUserLive)
 )
