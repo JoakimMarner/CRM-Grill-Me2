@@ -88,7 +88,11 @@ export const useUpdateOpportunity = (id: string) => {
   return useMutation({
     mutationFn: async (input: Schemas['OpportunityInput']) =>
       unwrap(await api.PUT('/api/opportunities/{id}', { params: { path: { id } }, body: input })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['opportunities'] }),
+    onSuccess: () => {
+      // A Company change unlinks Contacts of the old Company.
+      queryClient.invalidateQueries({ queryKey: ['opportunityContacts'] })
+      return queryClient.invalidateQueries({ queryKey: ['opportunities'] })
+    },
   })
 }
 
@@ -152,7 +156,11 @@ export const useUpdateContact = (id: string) => {
   return useMutation({
     mutationFn: async (input: Schemas['ContactInput']) =>
       unwrap(await api.PUT('/api/contacts/{id}', { params: { path: { id } }, body: input })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['contacts'] }),
+    onSuccess: () => {
+      // Moving a Contact unlinks it from the old Company's Opportunities.
+      queryClient.invalidateQueries({ queryKey: ['opportunityContacts'] })
+      return queryClient.invalidateQueries({ queryKey: ['contacts'] })
+    },
   })
 }
 
@@ -164,6 +172,70 @@ export const useDeleteContact = (id: string) => {
       queryClient.removeQueries({ queryKey: ['contacts', id] })
       return queryClient.invalidateQueries({ queryKey: ['contacts'] })
     },
+  })
+}
+
+/** The Workspace's Contact Role list (Stakeholder first). */
+export const useContactRoles = () =>
+  useQuery({
+    queryKey: ['contactRoles'],
+    queryFn: async () => unwrap(await api.GET('/api/contact-roles')),
+  })
+
+// Contact link queries all live under ['opportunityContacts'], so one
+// invalidation refreshes both an Opportunity's and a Contact's links.
+
+/** The Contacts linked to one Opportunity, with their Contact Roles. */
+export const useOpportunityContacts = (opportunityId: string) =>
+  useQuery({
+    queryKey: ['opportunityContacts', 'byOpportunity', opportunityId],
+    queryFn: async () =>
+      unwrap(await api.GET('/api/opportunities/{id}/contacts', { params: { path: { id: opportunityId } } })),
+  })
+
+/** The Opportunities one Contact is linked to, with their Contact Role in each. */
+export const useContactOpportunities = (contactId: string) =>
+  useQuery({
+    queryKey: ['opportunityContacts', 'byContact', contactId],
+    queryFn: async () =>
+      unwrap(await api.GET('/api/contacts/{id}/opportunities', { params: { path: { id: contactId } } })),
+  })
+
+export const useLinkContact = (opportunityId: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: Schemas['LinkContact']) =>
+      unwrap(
+        await api.POST('/api/opportunities/{id}/contacts', { params: { path: { id: opportunityId } }, body: input }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['opportunityContacts'] }),
+  })
+}
+
+export const useSetContactRole = (opportunityId: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ contactId, contactRoleId }: { contactId: string; contactRoleId: string }) =>
+      unwrap(
+        await api.PUT('/api/opportunities/{id}/contacts/{contactId}', {
+          params: { path: { id: opportunityId, contactId } },
+          body: { contactRoleId },
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['opportunityContacts'] }),
+  })
+}
+
+export const useUnlinkContact = (opportunityId: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (contactId: string) =>
+      unwrap(
+        await api.DELETE('/api/opportunities/{id}/contacts/{contactId}', {
+          params: { path: { id: opportunityId, contactId } },
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['opportunityContacts'] }),
   })
 }
 
