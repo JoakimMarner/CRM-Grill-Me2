@@ -1,6 +1,7 @@
 import {
   ContactAlreadyLinked,
   ContactNotAtCompany,
+  type ContactRole,
   type ContactRoleId,
   ContactRoleInactive,
   NotFound,
@@ -32,18 +33,20 @@ export const OpportunityContactsHandlers = HttpApiBuilder.group(
       Effect.map(repo.listOpportunityContacts(workspaceId), (links) =>
         links.filter((l) => l.opportunityId === opportunityId))
 
-    /**
-     * The Contact Role to assign: the given one of the Workspace (404 if unknown,
-     * 409 if inactive), or the default (Stakeholder, always active).
-     */
-    const requireRole = (workspaceId: WorkspaceId, id: ContactRoleId | undefined) =>
+    /** The given Contact Role of the Workspace (404 if unknown), or the default (Stakeholder, always active). */
+    const requireContactRole = (workspaceId: WorkspaceId, id: ContactRoleId | undefined) =>
       Effect.gen(function*() {
-        const roles = yield* repo.listContactRoles(workspaceId)
-        const role = id === undefined ? roles.find((r) => r.isDefault) : roles.find((r) => r.id === id)
-        if (role === undefined) return yield* new NotFound({ entity: "ContactRole", id: id ?? "default" })
-        if (!role.active) return yield* new ContactRoleInactive({ contactRoleId: role.id })
-        return role
+        const contactRoles = yield* repo.listContactRoles(workspaceId)
+        const contactRole = id === undefined
+          ? contactRoles.find((r) => r.isDefault)
+          : contactRoles.find((r) => r.id === id)
+        if (contactRole === undefined) return yield* new NotFound({ entity: "ContactRole", id: id ?? "default" })
+        return contactRole
       })
+
+    /** 409 for an Inactive Contact Role: it can't be newly assigned. */
+    const requireActive = (contactRole: ContactRole) =>
+      contactRole.active ? Effect.void : Effect.fail(new ContactRoleInactive({ contactRoleId: contactRole.id }))
 
     return handlers.handleAll({
       listForOpportunity: ({ params }) =>
@@ -59,7 +62,8 @@ export const OpportunityContactsHandlers = HttpApiBuilder.group(
           const opportunity = yield* requireOpportunity(user.workspaceId, params.id)
           const contact = yield* repo.getContact(user.workspaceId, payload.contactId)
           if (Option.isNone(contact)) return yield* new NotFound({ entity: "Contact", id: payload.contactId })
-          const role = yield* requireRole(user.workspaceId, payload.contactRoleId)
+          const contactRole = yield* requireContactRole(user.workspaceId, payload.contactRoleId)
+          yield* requireActive(contactRole)
           if (contact.value.companyId !== opportunity.companyId) {
             return yield* new ContactNotAtCompany({ contactId: contact.value.id, companyId: opportunity.companyId })
           }
@@ -71,7 +75,7 @@ export const OpportunityContactsHandlers = HttpApiBuilder.group(
             workspaceId: user.workspaceId,
             opportunityId: opportunity.id,
             contactId: contact.value.id,
-            contactRoleId: role.id
+            contactRoleId: contactRole.id
           }
           yield* repo.insertOpportunityContact(link)
           return link
@@ -81,8 +85,18 @@ export const OpportunityContactsHandlers = HttpApiBuilder.group(
         Effect.gen(function*() {
           const user = yield* CurrentUser
           yield* requireOpportunity(user.workspaceId, params.id)
-          const role = yield* requireRole(user.workspaceId, payload.contactRoleId)
-          const updated = yield* repo.updateOpportunityContactRole(user.workspaceId, params.id, params.contactId, role.id)
+          const contactRole = yield* requireContactRole(user.workspaceId, payload.contactRoleId)
+          const current = (yield* linksOn(user.workspaceId, params.id)).find((l) => l.contactId === params.contactId)
+          if (current === undefined) return yield* linkNotFound(params.contactId)
+          // Re-sending the link's own Contact Role changes nothing, even when it is Inactive.
+          if (current.contactRoleId === contactRole.id) return current
+          yield* requireActive(contactRole)
+          const updated = yield* repo.updateOpportunityContactRole(
+            user.workspaceId,
+            params.id,
+            params.contactId,
+            contactRole.id
+          )
           if (Option.isNone(updated)) return yield* linkNotFound(params.contactId)
           return updated.value
         }),

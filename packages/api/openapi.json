@@ -1060,6 +1060,16 @@
               }
             }
           },
+          "400": {
+            "description": "ClosedDateWithOpenStage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosedDateWithOpenStageEncoded"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -1994,6 +2004,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UnauthorizedEncoded"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundEncoded"
                 }
               }
             }
@@ -3125,6 +3145,25 @@
         },
         "required": [
           "contactId"
+        ],
+        "additionalProperties": false
+      },
+      "ClosedDateWithOpenStageEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "ClosedDateWithOpenStage"
+            ]
+          },
+          "stageId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "_tag",
+          "stageId"
         ],
         "additionalProperties": false
       },

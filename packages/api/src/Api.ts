@@ -36,6 +36,7 @@ import {
   UserWithWorkspace,
   ForecastRow,
   UserId,
+  ClosedDateWithOpenStage,
   ClosedStageNotRemovable,
   ClosedStageProbabilityFixed,
   LastOpenStage,
@@ -180,7 +181,7 @@ export class OpportunitiesGroup extends HttpApiGroup.make("opportunities")
       params: { id: OpportunityId },
       payload: StageChange,
       success: Opportunity,
-      error: NotFound
+      error: [NotFound, ClosedDateWithOpenStage]
     })
   )
   .middleware(ActingUser)
@@ -288,13 +289,14 @@ export class NotesGroup extends HttpApiGroup.make("notes")
 /**
  * The read-only forecast of the acting User's Workspace: the Overdue row, then
  * the Clock's current month and the next five. `ownerId` filters every column;
- * an Owner from another Workspace simply matches nothing.
+ * an unknown Owner, or one from another Workspace, is a 404.
  */
 export class ForecastGroup extends HttpApiGroup.make("forecast")
   .add(
     HttpApiEndpoint.get("get", "/forecast", {
       query: { ownerId: Schema.optionalKey(UserId) },
-      success: Schema.Array(ForecastRow)
+      success: Schema.Array(ForecastRow),
+      error: NotFound
     })
   )
   .middleware(ActingUser)

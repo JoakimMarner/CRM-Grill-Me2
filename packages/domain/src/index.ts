@@ -221,13 +221,21 @@ export type Opportunity = typeof Opportunity.Type
 /**
  * Stage change payload. Entering a Closed Stage sets the Closed Date to
  * `closedDate`, or today if none is given; resending the current Closed Stage
- * edits the Closed Date (kept if none is given). An Open Stage clears it.
+ * edits the Closed Date (kept if none is given). An Open Stage clears it, and
+ * sending a `closedDate` with one is a 400.
  */
 export const StageChange = Schema.Struct({
   stageId: StageId,
   closedDate: Schema.optionalKey(CalendarDate)
 }).annotate({ identifier: "StageChange" })
 export type StageChange = typeof StageChange.Type
+
+/** A Stage change to an Open Stage can't carry a Closed Date. */
+export class ClosedDateWithOpenStage extends Schema.TaggedError<ClosedDateWithOpenStage>()(
+  "ClosedDateWithOpenStage",
+  { stageId: StageId },
+  { httpApiStatus: 400 }
+) {}
 
 // ---- Stage History ----
 

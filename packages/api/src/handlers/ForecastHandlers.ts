@@ -1,3 +1,4 @@
+import { NotFound } from "@crm/domain"
 import { Clock, Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { Api, CurrentUser } from "../Api.ts"
@@ -15,11 +16,15 @@ export const ForecastHandlers = HttpApiBuilder.group(
     return handlers.handle("get", ({ query }) =>
       Effect.gen(function*() {
         const user = yield* CurrentUser
+        const { ownerId } = query
+        if (ownerId !== undefined && !(yield* repo.listUsers(user.workspaceId)).some((u) => u.id === ownerId)) {
+          return yield* new NotFound({ entity: "User", id: ownerId })
+        }
         return computeForecast({
           opportunities: yield* repo.listOpportunities(user.workspaceId),
           stages: yield* repo.listStages(user.workspaceId),
           today: yield* today,
-          ...(query.ownerId === undefined ? {} : { ownerId: query.ownerId })
+          ...(ownerId === undefined ? {} : { ownerId })
         })
       }))
   })

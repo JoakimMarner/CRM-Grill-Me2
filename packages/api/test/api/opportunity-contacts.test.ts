@@ -316,6 +316,20 @@ describe("Inactive Contact Roles on links", () => {
       assert.deepStrictEqual(yield* rolesOn(api, opportunityId), { [JAMES]: STAKEHOLDER })
     }))
 
+  it.effect("accepts a link's own Inactive Contact Role re-sent as a no-op", () =>
+    Effect.gen(function*() {
+      const api = yield* Harness.make()
+      const opportunityId = yield* createOpportunity(api)
+      const linked = yield* link(api, opportunityId, { contactId: JAMES, contactRoleId: CHAMPION })
+      assert.strictEqual(linked.status, 201)
+      yield* deactivate(api, CHAMPION)
+
+      const res = yield* setRole(api, opportunityId, JAMES, CHAMPION)
+      assert.strictEqual(res.status, 200, JSON.stringify(res.body))
+      assert.deepStrictEqual(res.body, linked.body)
+      assert.deepStrictEqual(yield* rolesOn(api, opportunityId), { [JAMES]: CHAMPION })
+    }))
+
   it.effect("keeps an Inactive Contact Role on existing links until changed, and allows it again once reactivated", () =>
     Effect.gen(function*() {
       const api = yield* Harness.make()

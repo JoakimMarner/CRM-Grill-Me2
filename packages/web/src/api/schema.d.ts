@@ -566,6 +566,11 @@ export interface components {
             contactId: string;
             contactRoleId?: string;
         };
+        ClosedDateWithOpenStageEncoded: {
+            /** @enum {string} */
+            _tag: "ClosedDateWithOpenStage";
+            stageId: string;
+        };
         Opportunity: {
             id: string;
             workspaceId: string;
@@ -1466,6 +1471,15 @@ export interface operations {
                     "application/json": components["schemas"]["Opportunity"];
                 };
             };
+            /** @description ClosedDateWithOpenStage */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosedDateWithOpenStageEncoded"];
+                };
+            };
             /** @description Unauthorized */
             401: {
                 headers: {
@@ -2111,6 +2125,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnauthorizedEncoded"];
+                };
+            };
+            /** @description NotFound */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotFoundEncoded"];
                 };
             };
         };

@@ -131,11 +131,21 @@ describe("changing Stage", () => {
     Effect.gen(function*() {
       const api = yield* Harness.make()
       const created = yield* create(api, "u-tom", { stageId: WON })
-      const res = yield* changeStage(api, "u-tom", created.id, { stageId: QUALIFY, closedDate: "2026-02-28" })
+      const res = yield* changeStage(api, "u-tom", created.id, { stageId: QUALIFY })
       assert.strictEqual(res.status, 200)
       assert.strictEqual(res.body.stageId, QUALIFY)
       assert.notProperty(res.body, "closedDate")
       assert.notProperty((yield* api.get(`/api/opportunities/${created.id}`, { as: "u-tom" })).body, "closedDate")
+    }))
+
+  it.effect("rejects a Closed Date sent with an Open Stage with 400, changing nothing", () =>
+    Effect.gen(function*() {
+      const api = yield* Harness.make()
+      const created = yield* create(api, "u-tom", { stageId: WON })
+      const res = yield* changeStage(api, "u-tom", created.id, { stageId: QUALIFY, closedDate: "2026-02-28" })
+      assert.strictEqual(res.status, 400)
+      assert.deepStrictEqual(res.body, { _tag: "ClosedDateWithOpenStage", stageId: QUALIFY })
+      assert.deepStrictEqual((yield* api.get(`/api/opportunities/${created.id}`, { as: "u-tom" })).body, created)
     }))
 
   it.effect("an edit of the other fields keeps the Stage and Closed Date", () =>

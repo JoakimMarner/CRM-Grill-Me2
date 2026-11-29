@@ -132,10 +132,16 @@ describe("GET /api/forecast", () => {
       assert.strictEqual(rowOf(harbour, "2026-03")!.won, 2_300_000)
       assert.strictEqual(rowOf(harbour, "overdue")!.openPipeline, 20_000_000)
       assert.strictEqual(rowOf(yield* forecast(api, "u-mia"), "2026-03")!.won, 980_000 + 100_000)
+    }))
 
-      // Another Workspace's Owner matches nothing here.
-      const filtered = yield* forecast(api, "u-tom", "?ownerId=u-lukas")
-      assert.isTrue(filtered.every((r) => r.openPipeline === 0 && (r.won ?? 0) === 0))
+  it.effect("answers 404 for an Owner who is unknown or in another Workspace", () =>
+    Effect.gen(function*() {
+      const api = yield* Harness.make()
+      for (const ownerId of ["u-lukas", "u-nobody"]) {
+        const res = yield* api.get(`/api/forecast?ownerId=${ownerId}`, { as: "u-tom" })
+        assert.strictEqual(res.status, 404)
+        assert.deepStrictEqual(res.body, { _tag: "NotFound", entity: "User", id: ownerId })
+      }
     }))
 
   it.effect("needs an acting User", () =>

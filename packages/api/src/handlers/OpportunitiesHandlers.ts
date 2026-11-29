@@ -1,4 +1,5 @@
 import {
+  ClosedDateWithOpenStage,
   type CompanyId,
   Forbidden,
   NotFound,
@@ -128,6 +129,9 @@ export const OpportunitiesHandlers = HttpApiBuilder.group(
           const stages = yield* repo.listStages(user.workspaceId)
           const stage = stages.find((s) => s.id === payload.stageId)
           if (stage === undefined) return yield* new NotFound({ entity: "Stage", id: payload.stageId })
+          if (stage.kind === "open" && payload.closedDate !== undefined) {
+            return yield* new ClosedDateWithOpenStage({ stageId: stage.id })
+          }
 
           const now = yield* nowIso
           const from = stages.find((s) => s.id === current.value.stageId)
