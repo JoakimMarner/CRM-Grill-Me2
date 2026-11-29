@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (Stage changes and Stage History), 07 (Contacts on Opportunities), 08 (Notes)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Each Workspace has one Admin, two Users, about 10 Companies, about 25 Contacts and about 30 Opportunities
 - [ ] Opportunities are spread across every Stage, every Owner, and Expected Close Dates over the next six months, with some Overdue
