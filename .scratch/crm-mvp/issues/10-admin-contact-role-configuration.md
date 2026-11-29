@@ -4,7 +4,7 @@
 
 **Blocked by:** 07 (Contacts on Opportunities), 09 (Admin: Pipeline and Workspace settings)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Admins can add and rename Contact Roles; names unique within the Workspace across active and inactive roles → 409 on duplicates
 - [ ] Admins can deactivate and reactivate Contact Roles; Stakeholder can't be deactivated → 409
