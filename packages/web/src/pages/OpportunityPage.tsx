@@ -1,6 +1,7 @@
 import { mayDelete } from '@crm/domain/access'
 import { ApiError, type Schemas } from '@/api/client'
 import { useCompanies, useDeleteOpportunity, useOpportunity, useStages, useWorkspaceUsers } from '@/api/queries'
+import { OpportunityContacts } from '@/components/OpportunityContacts'
 import { OverdueBadge } from '@/components/Overdue'
 import { Button } from '@/components/ui/button'
 import { formatAmount } from '@/lib/money'
@@ -72,6 +73,7 @@ export function OpportunityPage({ id, user, workspace }: Props) {
         <dd>{nameOf(o.ownerId)}</dd>
       </dl>
       {nameOf(o.createdBy) && <p className="text-sm text-muted-foreground">Created by {nameOf(o.createdBy)}</p>}
+      <OpportunityContacts opportunity={o} />
     </section>
   )
 }
