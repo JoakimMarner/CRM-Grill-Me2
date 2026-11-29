@@ -234,3 +234,11 @@ export const useAddNote = (parentType: NoteParentType, id: string) => {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notes', parentType, id] }),
   })
 }
+
+/** The forecast rows (Overdue, then six months), optionally for one Owner. Refetched whenever the page mounts. */
+export const useForecast = (ownerId: string | undefined) =>
+  useQuery({
+    queryKey: ['forecast', ownerId ?? 'all'],
+    queryFn: async () =>
+      unwrap(await api.GET('/api/forecast', { params: { query: ownerId === undefined ? {} : { ownerId } } })),
+  })
