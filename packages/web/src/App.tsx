@@ -15,6 +15,7 @@ import { OpportunitiesPage } from '@/pages/OpportunitiesPage'
 import { EditOpportunityPage, NewOpportunityPage } from '@/pages/OpportunityFormPage'
 import { OpportunityPage } from '@/pages/OpportunityPage'
 import { type Route, useRoute } from '@/router'
+import { ForecastPage } from '@/pages/ForecastPage'
 
 export default function App() {
   const queryClient = useQueryClient()
@@ -85,5 +86,7 @@ function Page({ route, user, workspace }: { route: Route; user: Schemas['User'];
       return <EditOpportunityPage key={route.id} id={route.id} workspace={workspace} />
     case 'board':
       return <BoardPage workspace={workspace} />
+    case 'forecast':
+      return <ForecastPage workspace={workspace} />
   }
 }
