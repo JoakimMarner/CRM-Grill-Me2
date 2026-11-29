@@ -166,3 +166,28 @@ export const useDeleteContact = (id: string) => {
     },
   })
 }
+
+// Stage changes and Stage History (ticket 05). History queries live under
+// ['stageHistory'], so a Stage change refreshes them with the Opportunities.
+
+/** Moves an Opportunity to a Stage, or edits its Closed Date while it stays in a Closed Stage. */
+export const useChangeStage = (id: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (change: Schemas['StageChange']) =>
+      unwrap(await api.PUT('/api/opportunities/{id}/stage', { params: { path: { id } }, body: change })),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['opportunities'] }),
+        queryClient.invalidateQueries({ queryKey: ['stageHistory'] }),
+      ]),
+  })
+}
+
+/** One Opportunity's Stage History, newest first. */
+export const useStageHistory = (opportunityId: string) =>
+  useQuery({
+    queryKey: ['stageHistory', opportunityId],
+    queryFn: async () =>
+      unwrap(await api.GET('/api/opportunities/{id}/history', { params: { path: { id: opportunityId } } })),
+  })

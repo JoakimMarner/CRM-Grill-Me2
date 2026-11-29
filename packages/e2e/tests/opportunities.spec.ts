@@ -34,7 +34,7 @@ test("a User creates an Overdue Opportunity for a Company, owned by a colleague"
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name)
   await expect(page.getByText("£1,234.50")).toBeVisible()
   await expect(page.getByText("Tom Reid")).toBeVisible()
-  await expect(page.getByText("Discover")).toBeVisible()
+  await expect(page.getByRole("combobox", { name: "Stage" })).toHaveText("Discover")
   await expect(page.getByText("Overdue")).toBeVisible()
 
   await goToOpportunities(page)
