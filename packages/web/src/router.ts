@@ -16,6 +16,8 @@ export type Route =
   | { page: 'newOpportunity' }
   | { page: 'opportunity'; id: string }
   | { page: 'editOpportunity'; id: string }
+  /** Admin settings: Workspace and Pipeline. */
+  | { page: 'settings' }
 
 export const href = (route: Route): string => {
   switch (route.page) {
@@ -43,6 +45,8 @@ export const href = (route: Route): string => {
       return `#/opportunities/${encodeURIComponent(route.id)}`
     case 'editOpportunity':
       return `#/opportunities/${encodeURIComponent(route.id)}/edit`
+    case 'settings':
+      return '#/settings'
   }
 }
 
@@ -64,6 +68,7 @@ const parse = (hash: string): Route => {
   if (section === 'opportunities' && id && action === 'edit') return { page: 'editOpportunity', id }
   if (section === 'opportunities' && id) return { page: 'opportunity', id }
   if (section === 'opportunities') return { page: 'opportunities' }
+  if (section === 'settings') return { page: 'settings' }
   return { page: 'companies' }
 }
 

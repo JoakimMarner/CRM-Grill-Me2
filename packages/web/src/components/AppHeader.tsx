@@ -1,3 +1,4 @@
+import { mayConfigure } from '@crm/domain/access'
 import type { Schemas } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { href } from '@/router'
@@ -27,6 +28,12 @@ export function AppHeader({ user, workspace, onSignOut }: Props) {
             <a className="hover:underline" href={href({ page: 'opportunities' })}>
               Opportunities
             </a>
+            {/* The API refuses configuration changes from non-Admins; this only hides the area. */}
+            {mayConfigure(user) && (
+              <a className="hover:underline" href={href({ page: 'settings' })}>
+                Settings
+              </a>
+            )}
           </nav>
         </div>
         <div className="flex items-center gap-3 text-sm">
