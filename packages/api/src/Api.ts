@@ -10,6 +10,8 @@ import {
   ContactInput,
   Forbidden,
   NewOpportunity,
+  Note,
+  NoteInput,
   NotFound,
   Opportunity,
   OpportunityId,
@@ -171,6 +173,50 @@ export class StageHistoryGroup extends HttpApiGroup.make("stageHistory")
   .middleware(ActingUser)
 {}
 
+/**
+ * The Notes on each Company, Contact and Opportunity: create and list only.
+ * There are no update or delete endpoints; a Note goes only with its record.
+ * A record that isn't in the acting User's Workspace is a 404 for that record.
+ */
+export class NotesGroup extends HttpApiGroup.make("notes")
+  .add(
+    HttpApiEndpoint.get("listForCompany", "/companies/:id/notes", {
+      params: { id: CompanyId },
+      success: Schema.Array(Note),
+      error: NotFound
+    }),
+    HttpApiEndpoint.post("createForCompany", "/companies/:id/notes", {
+      params: { id: CompanyId },
+      payload: NoteInput,
+      success: Note.pipe(HttpApiSchema.status(201)),
+      error: NotFound
+    }),
+    HttpApiEndpoint.get("listForContact", "/contacts/:id/notes", {
+      params: { id: ContactId },
+      success: Schema.Array(Note),
+      error: NotFound
+    }),
+    HttpApiEndpoint.post("createForContact", "/contacts/:id/notes", {
+      params: { id: ContactId },
+      payload: NoteInput,
+      success: Note.pipe(HttpApiSchema.status(201)),
+      error: NotFound
+    }),
+    HttpApiEndpoint.get("listForOpportunity", "/opportunities/:id/notes", {
+      params: { id: OpportunityId },
+      success: Schema.Array(Note),
+      error: NotFound
+    }),
+    HttpApiEndpoint.post("createForOpportunity", "/opportunities/:id/notes", {
+      params: { id: OpportunityId },
+      payload: NoteInput,
+      success: Note.pipe(HttpApiSchema.status(201)),
+      error: NotFound
+    })
+  )
+  .middleware(ActingUser)
+{}
+
 export class Api extends HttpApi.make("crm")
   .add(PublicGroup)
   .add(SessionGroup)
@@ -179,6 +225,7 @@ export class Api extends HttpApi.make("crm")
   .add(StagesGroup)
   .add(OpportunitiesGroup)
   .add(StageHistoryGroup)
+  .add(NotesGroup)
   .prefix("/api")
   .annotateMerge(OpenApi.annotations({ title: "CRM API", version: "0.0.1" }))
 {}

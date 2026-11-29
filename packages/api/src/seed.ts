@@ -12,7 +12,10 @@ import {
   type StageHistoryEntry,
   StageHistoryEntryId,
   UserId,
-  WorkspaceId
+  WorkspaceId,
+  type Note,
+  NoteId,
+  type NoteParentType
 } from "@crm/domain"
 import { defaultPipeline, defaultStageId } from "./defaultPipeline.ts"
 import type { Dataset } from "./repository/Dataset.ts"
@@ -70,6 +73,16 @@ const opportunity = (
   createdAt: SEEDED_AT,
   updatedAt: SEEDED_AT
 })
+
+const note = (
+  workspaceId: WorkspaceId,
+  id: string,
+  authorId: UserId,
+  parentType: NoteParentType,
+  parentId: string,
+  createdAt: string,
+  text: string
+): Note => ({ id: NoteId.make(id), workspaceId, text, authorId, parentType, parentId, createdAt })
 
 // Expected Close Dates: Feb 2026 is Overdue from mid-Feb 2026 on; 2027 dates stay ahead for a while.
 // Stage History is derived from these records below.
@@ -518,6 +531,30 @@ const records: Omit<Dataset, "stageHistory"> = {
       ownerId: grace,
       companyId: "co-hp-solent-yachts"
     })
+  ],
+  notes: [
+    note(nordlicht, "nt-nl-alpenblick-1", lukas, "company", "co-nl-alpenblick", "2026-01-20T10:15:00.000Z",
+      "Met the operations director at the Innsbruck trade fair. Five hotels, all on paper bookings."),
+    note(nordlicht, "nt-nl-alpenblick-2", anna, "company", "co-nl-alpenblick", "2026-02-11T14:30:00.000Z",
+      "Budget for next year is approved; they want a proposal before the summer season."),
+    note(nordlicht, "nt-nl-katrin-1", lukas, "contact", "ct-nl-katrin-huber", "2026-01-22T09:00:00.000Z",
+      "Prefers calls in the morning. Decides together with the finance team."),
+    note(nordlicht, "nt-nl-elbtal-1", mia, "opportunity", "op-nl-elbtal-grid", "2026-02-03T16:45:00.000Z",
+      "Pilot on two substations went well. Legal is reviewing the data processing agreement."),
+    note(nordlicht, "nt-nl-elbtal-2", mia, "opportunity", "op-nl-elbtal-grid", "2026-03-02T11:20:00.000Z",
+      "Asked for a revised quote with three-year pricing."),
+    note(harbour, "nt-hp-dover-1", tom, "company", "co-hp-dover-freight", "2026-01-19T13:00:00.000Z",
+      "Moving to a new depot in Q2; scheduling is their biggest headache."),
+    note(harbour, "nt-hp-emma-1", tom, "contact", "ct-hp-emma-walsh", "2026-01-26T15:10:00.000Z",
+      "Emma owns the depot budget. Sends weekly updates on Fridays."),
+    note(harbour, "nt-hp-james-1", grace, "contact", "ct-hp-james-carter", "2026-02-05T10:00:00.000Z",
+      "Interested in the yard management add-on; follow up after the boat show."),
+    note(harbour, "nt-hp-mersey-1", tom, "opportunity", "op-hp-mersey-meters", "2026-02-02T09:30:00.000Z",
+      "Procurement wants two more references before signing."),
+    note(harbour, "nt-hp-mersey-2", oliver, "opportunity", "op-hp-mersey-meters", "2026-02-24T17:05:00.000Z",
+      "Close date slipped: their board meets again in March."),
+    note(harbour, "nt-hp-solent-1", grace, "opportunity", "op-hp-solent-charter", "2026-03-04T12:40:00.000Z",
+      "Demo for the charter desk booked for next week.")
   ]
 }
 

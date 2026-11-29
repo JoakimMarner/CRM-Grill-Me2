@@ -5,6 +5,7 @@ import { OverdueBadge } from '@/components/Overdue'
 import { ClosedDateEditor, StageSelect } from '@/components/StageControl'
 import { StageHistoryList } from '@/components/StageHistoryList'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { NotesTimeline } from '@/components/NotesTimeline'
 import { Button } from '@/components/ui/button'
 import { formatAmount } from '@/lib/money'
 import { href, navigate } from '@/router'
@@ -95,6 +96,7 @@ export function OpportunityPage({ id, user, workspace }: Props) {
           <StageHistoryList opportunityId={id} users={users.data} />
         </TabsContent>
       </Tabs>
+      <NotesTimeline parentType="opportunity" parentId={id} workspaceId={workspace.id} />
     </section>
   )
 }

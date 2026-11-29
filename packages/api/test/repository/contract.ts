@@ -1,7 +1,18 @@
 // The Repository contract: one suite every implementation must pass
 // (in-memory, JSON file, and later Supabase). Each test gets a fresh
 // Repository built from the seed by `makeLayer`.
-import { CompanyId, ContactId, OpportunityId, StageHistoryEntryId, StageId, UserId, WorkspaceId } from "@crm/domain"
+import {
+  CompanyId,
+  ContactId,
+  type Note,
+  NoteId,
+  type NoteParentType,
+  OpportunityId,
+  StageHistoryEntryId,
+  StageId,
+  UserId,
+  WorkspaceId
+} from "@crm/domain"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect, Layer, Option, type Scope } from "effect"
 import { Repository } from "../../src/repository/Repository.ts"
@@ -333,5 +344,88 @@ export const repositoryContract = (
           assert.deepStrictEqual(yield* repo.listUsersWithWorkspace, before)
         })
       ))
+
+    it.effect("inserts Notes and lists one record's Notes newest first, within its own Workspace only", () =>
+      withRepository((repo) =>
+        Effect.gen(function*() {
+          const parentId = "co-without-seeded-notes"
+          const notes = [
+            note("nt-a", harbour, "company", parentId, "2026-02-01T00:00:00.000Z"),
+            note("nt-b", harbour, "company", parentId, "2026-02-03T00:00:00.000Z"),
+            note("nt-c", harbour, "company", parentId, "2026-02-02T00:00:00.000Z"),
+            note("nt-other-record", harbour, "contact", parentId, "2026-02-04T00:00:00.000Z"),
+            note("nt-other-workspace", nordlicht, "company", parentId, "2026-02-04T00:00:00.000Z")
+          ]
+          for (const n of notes) yield* repo.insertNote(n)
+
+          const listed = yield* repo.listNotes(harbour, "company", parentId)
+          assert.deepStrictEqual(listed, [notes[1], notes[2], notes[0]])
+          assert.deepStrictEqual((yield* repo.listNotes(nordlicht, "company", parentId)).map((n) => n.id), [
+            "nt-other-workspace"
+          ])
+        })
+      ))
+
+    it.effect("deleting a Company, Contact or Opportunity deletes its Notes and no others", () =>
+      withRepository((repo) =>
+        Effect.gen(function*() {
+          const [stage] = yield* repo.listStages(harbour)
+          const companyId = CompanyId.make("co-notes")
+          const contactId = ContactId.make("ct-notes")
+          const opportunityId = OpportunityId.make("op-notes")
+          const stamps = {
+            createdBy: UserId.make("u-tom"),
+            createdAt: "2026-02-01T00:00:00.000Z",
+            updatedAt: "2026-02-01T00:00:00.000Z"
+          }
+          yield* repo.insertCompany({ id: companyId, workspaceId: harbour, name: "Notes Ltd", ...stamps })
+          yield* repo.insertContact({ id: contactId, workspaceId: harbour, lastName: "Noted", companyId, ...stamps })
+          yield* repo.insertOpportunity({
+            id: opportunityId,
+            workspaceId: harbour,
+            name: "Noted deal",
+            amount: 100,
+            expectedCloseDate: "2026-04-30",
+            stageId: stage!.id,
+            ownerId: UserId.make("u-tom"),
+            companyId,
+            ...stamps
+          })
+          const at = "2026-02-02T00:00:00.000Z"
+          // The same id as a Note parent of another type must survive.
+          yield* repo.insertNote(note("nt-same-id-contact", harbour, "contact", opportunityId, at))
+          for (const [type, id] of [["company", companyId], ["contact", contactId], ["opportunity", opportunityId]] as const) {
+            yield* repo.insertNote(note(`nt-${type}`, harbour, type, id, at))
+          }
+
+          assert.isTrue(yield* repo.deleteOpportunity(harbour, opportunityId))
+          assert.deepStrictEqual(yield* repo.listNotes(harbour, "opportunity", opportunityId), [])
+          assert.isTrue(yield* repo.deleteContact(harbour, contactId))
+          assert.deepStrictEqual(yield* repo.listNotes(harbour, "contact", contactId), [])
+          assert.lengthOf(yield* repo.listNotes(harbour, "company", companyId), 1)
+          assert.isTrue(yield* repo.deleteCompany(harbour, companyId))
+          assert.deepStrictEqual(yield* repo.listNotes(harbour, "company", companyId), [])
+
+          assert.deepStrictEqual((yield* repo.listNotes(harbour, "contact", opportunityId)).map((n) => n.id), [
+            "nt-same-id-contact"
+          ])
+        })
+      ))
   })
 }
+
+const note = (
+  id: string,
+  workspaceId: WorkspaceId,
+  parentType: NoteParentType,
+  parentId: string,
+  createdAt: string
+): Note => ({
+  id: NoteId.make(id),
+  workspaceId,
+  text: `Note ${id}`,
+  authorId: UserId.make("u-tom"),
+  parentType,
+  parentId,
+  createdAt
+})
