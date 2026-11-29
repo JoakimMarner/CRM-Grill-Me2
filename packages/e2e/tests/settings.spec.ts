@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test"
 import { API_PORT } from "./support/ports.ts"
+import { selectedOption } from "./support/select.ts"
 import { signIn } from "./support/session.ts"
 
 // Runs in Nordlicht (Anna is its Admin) and only touches a Stage it adds
@@ -49,7 +50,7 @@ test("an Admin adds, reorders and removes an Open Stage, reassigning its Opportu
   // The Opportunity moved to Propose, and its History says the Admin moved it.
   await page.getByRole("banner").getByRole("link", { name: "Opportunities" }).click()
   await page.getByRole("link", { name: opportunity }).click()
-  await expect(page.getByRole("combobox", { name: "Stage" })).toHaveText("Propose")
+  await expect(selectedOption(page, "Stage")).toHaveText("Propose")
   await page.getByRole("tab", { name: "History" }).click()
   const latest = page.getByRole("tabpanel", { name: "History" }).getByRole("listitem").first()
   await expect(latest).toContainText(`${stage} → Propose`)

@@ -6,9 +6,10 @@ import { OverdueBadge } from '@/components/Overdue'
 import { ALL_OWNERS, OwnerFilter } from '@/components/OwnerFilter'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatAmount } from '@/lib/money'
+import { selectClass } from '@/lib/select'
+import { cn } from '@/lib/utils'
 import { href } from '@/router'
 
 type SortKey = 'amount' | 'expectedCloseDate' | 'owner' | 'stage'
@@ -89,19 +90,19 @@ export function OpportunitiesPage({ workspace }: { workspace: Schemas['Workspace
           onChange={(e) => setSearch(e.target.value)}
         />
         <OwnerFilter users={users.data} value={ownerFilter} onChange={setOwnerFilter} />
-        <Select value={stageFilter} onValueChange={setStageFilter}>
-          <SelectTrigger aria-label="Filter by Stage" className="w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>All Stages</SelectItem>
-            {stages.data?.map((s) => (
-              <SelectItem key={s.id} value={s.id}>
-                {s.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <select
+          aria-label="Filter by Stage"
+          className={cn(selectClass, 'w-44')}
+          value={stageFilter}
+          onChange={(e) => setStageFilter(e.target.value)}
+        >
+          <option value={ALL}>All Stages</option>
+          {stages.data?.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
       </div>
       {opportunities.isError && (
         <p className="text-destructive">Could not load Opportunities: {opportunities.error.message}</p>

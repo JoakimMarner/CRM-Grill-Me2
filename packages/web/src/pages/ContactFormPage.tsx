@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { contactName } from '@/lib/contact'
+import { selectClass } from '@/lib/select'
 import { href, navigate } from '@/router'
 
 type ContactInput = Schemas['ContactInput']
@@ -106,7 +107,7 @@ function ContactForm({ title, submitLabel, initial, cancelHref, pending, error, 
           <select
             id="contact-companyId"
             required
-            className="h-9 rounded-md border bg-transparent px-3 text-sm"
+            className={selectClass}
             value={companyId}
             onChange={(e) => setCompanyId(e.target.value)}
           >

@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import type { Schemas } from '@/api/client'
 import { useForecast, useWorkspaceUsers } from '@/api/queries'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { ALL_OWNERS, OwnerFilter } from '@/components/OwnerFilter'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatAmount } from '@/lib/money'
 
-const ALL = 'all'
 const NONE = '–'
 
 /** "overdue" -> "Overdue"; "2026-03" -> "March 2026" (UTC, so no time zone shifts the month). */
@@ -20,27 +19,15 @@ const periodLabel = (period: string) => {
 /** The read-only forecast report, computed by the API; the Owner filter applies to every column. */
 export function ForecastPage({ workspace }: { workspace: Schemas['Workspace'] }) {
   const users = useWorkspaceUsers(workspace.id)
-  const [ownerFilter, setOwnerFilter] = useState(ALL)
-  const forecast = useForecast(ownerFilter === ALL ? undefined : ownerFilter)
+  const [ownerFilter, setOwnerFilter] = useState(ALL_OWNERS)
+  const forecast = useForecast(ownerFilter === ALL_OWNERS ? undefined : ownerFilter)
   const money = (minor: number | undefined) => (minor === undefined ? NONE : formatAmount(minor, workspace.currency))
 
   return (
     <section className="flex flex-col gap-4">
       <h1 className="font-heading text-2xl font-semibold">Forecast</h1>
       <div className="flex flex-wrap gap-2">
-        <Select value={ownerFilter} onValueChange={setOwnerFilter}>
-          <SelectTrigger aria-label="Filter by Owner" className="w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>All Owners</SelectItem>
-            {users.data?.map((u) => (
-              <SelectItem key={u.id} value={u.id}>
-                {u.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <OwnerFilter users={users.data} value={ownerFilter} onChange={setOwnerFilter} />
       </div>
       {forecast.isError && <p className="text-destructive">Could not load the forecast: {forecast.error.message}</p>}
       <Table>

@@ -3,7 +3,8 @@ import type { Schemas } from '@/api/client'
 import { useChangeStage } from '@/api/queries'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { selectClass } from '@/lib/select'
+import { cn } from '@/lib/utils'
 
 interface Props {
   opportunity: Schemas['Opportunity']
@@ -17,22 +18,20 @@ export function StageSelect({ opportunity, stages }: Props) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
-        <Select
+        <select
+          id="opportunity-stage"
+          aria-label="Stage"
+          className={cn(selectClass, 'w-48')}
           value={opportunity.stageId}
-          onValueChange={(stageId) => change.mutate({ stageId })}
+          onChange={(e) => change.mutate({ stageId: e.target.value })}
           disabled={change.isPending}
         >
-          <SelectTrigger id="opportunity-stage" aria-label="Stage" className="w-48">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {stages.map((s) => (
-              <SelectItem key={s.id} value={s.id}>
-                {s.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          {stages.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
         {stage && <span className="text-muted-foreground">{stage.winProbability}%</span>}
       </div>
       {change.isError && <p className="text-destructive">Could not change Stage: {change.error.message}</p>}

@@ -1,14 +1,9 @@
 import { expect, type Page, test } from "@playwright/test"
+import { choose } from "./support/select.ts"
 import { signIn } from "./support/session.ts"
 
 const heading = (page: Page) => page.getByRole("heading", { level: 1 })
 const linkedContacts = (page: Page) => page.getByRole("region", { name: "Contacts" })
-
-/** Picks an option in the shadcn Select labelled `label`. */
-const choose = async (page: Page, label: string, option: string) => {
-  await page.getByRole("combobox", { name: label }).click()
-  await page.getByRole("option", { name: option, exact: true }).click()
-}
 
 const createCompany = async (page: Page, name: string) => {
   await page.getByRole("banner").getByRole("link", { name: "Companies" }).click()

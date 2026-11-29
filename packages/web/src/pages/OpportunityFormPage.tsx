@@ -13,9 +13,10 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { contactName } from '@/lib/contact'
 import { amountInputValue, parseAmount } from '@/lib/money'
+import { selectClass } from '@/lib/select'
+import { cn } from '@/lib/utils'
 import { href, navigate } from '@/router'
 
 type Workspace = Schemas['Workspace']
@@ -137,49 +138,55 @@ function OpportunityForm(props: FormProps) {
           />
         </Field>
         <Field id="opportunity-company" label="Company">
-          <Select value={values.companyId} onValueChange={set('companyId')}>
-            <SelectTrigger id="opportunity-company" className="w-full">
-              <SelectValue placeholder="Choose a Company" />
-            </SelectTrigger>
-            <SelectContent>
-              {companies.data?.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <select
+            id="opportunity-company"
+            className={cn(selectClass, 'w-full')}
+            value={values.companyId}
+            onChange={(e) => set('companyId')(e.target.value)}
+          >
+            <option value="" disabled>
+              Choose a Company
+            </option>
+            {companies.data?.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
           {props.warning?.(values.companyId)}
         </Field>
         {stages && (
           <Field id="opportunity-stage" label="Stage">
-            <Select value={stageId} onValueChange={setStageId}>
-              <SelectTrigger id="opportunity-stage" className="w-full">
-                <SelectValue placeholder="Choose a Stage" />
-              </SelectTrigger>
-              <SelectContent>
-                {stages.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <select
+              id="opportunity-stage"
+              className={cn(selectClass, 'w-full')}
+              value={stageId}
+              onChange={(e) => setStageId(e.target.value)}
+            >
+              <option value="" disabled>
+                Choose a Stage
+              </option>
+              {stages.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
           </Field>
         )}
         <Field id="opportunity-owner" label="Owner">
-          <Select value={values.ownerId} onValueChange={set('ownerId')}>
-            <SelectTrigger id="opportunity-owner" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {users.data?.map((u) => (
-                <SelectItem key={u.id} value={u.id}>
-                  {u.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <select
+            id="opportunity-owner"
+            className={cn(selectClass, 'w-full')}
+            value={values.ownerId}
+            onChange={(e) => set('ownerId')(e.target.value)}
+          >
+            {users.data?.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name}
+              </option>
+            ))}
+          </select>
         </Field>
         {problem && <p className="text-destructive">{problem}</p>}
         {error && <p className="text-destructive">Could not save: {error.message}</p>}

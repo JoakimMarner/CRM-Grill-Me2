@@ -1,15 +1,9 @@
 import { expect, type Locator, type Page, test } from "@playwright/test"
-import { API_PORT } from "./support/ports.ts"
+import { choose } from "./support/select.ts"
 import { signIn } from "./support/session.ts"
 
 /** The UTC date `days` before today. */
 const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
-
-/** Picks an option in the shadcn Select labelled `label`. */
-const choose = async (page: Page, label: string, option: string) => {
-  await page.getByRole("combobox", { name: label }).click()
-  await page.getByRole("option", { name: option, exact: true }).click()
-}
 
 /** Creates an Opportunity at Dover Freight in Qualify and returns its id (from the URL). */
 const createOpportunity = async (page: Page, name: string) => {
@@ -99,23 +93,24 @@ test("dragging a card to Won changes its Stage, the column totals and its Histor
   await expect(history.nth(0)).toContainText("Tom Reid")
 })
 
-test("a move the API rejects snaps back and shows an error", async ({ page, request }) => {
-  const name = `Board vanishing ${Date.now()}`
+test("a move the API rejects snaps back and shows an error", async ({ page }) => {
+  const name = `Board rejected ${Date.now()}`
   await page.goto("/")
   await signIn(page, "Tom Reid")
   const id = await createOpportunity(page, name)
   await openBoard(page)
-  await expect(column(page, "Qualify").getByRole("listitem").filter({ hasText: name })).toBeVisible()
+  const inColumn = (stageName: string) => column(page, stageName).getByRole("listitem").filter({ hasText: name })
+  await expect(inColumn("Qualify")).toBeVisible()
 
-  // Someone else deletes it meanwhile, so the move gets a 404.
-  const res = await request.delete(`http://127.0.0.1:${API_PORT}/api/opportunities/${id}`, {
-    headers: { "x-user-id": "u-tom" },
-  })
-  expect(res.status()).toBe(204)
+  // The API refuses this one Stage change; the Opportunity itself stays as it is.
+  await page.route(`**/api/opportunities/${id}/stage`, (route) =>
+    route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ _tag: "Rejected" }) })
+  )
 
   await drag(page, card(page, name), column(page, "Propose"))
   await expect(page.getByRole("alert")).toContainText(name)
-  await expect(column(page, "Propose").getByRole("listitem").filter({ hasText: name })).toHaveCount(0)
+  await expect(inColumn("Qualify")).toBeVisible()
+  await expect(inColumn("Propose")).toHaveCount(0)
 })
 
 test("the board has the same Owner filter as the list", async ({ page }) => {

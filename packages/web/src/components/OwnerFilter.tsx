@@ -1,10 +1,11 @@
 import type { Schemas } from '@/api/client'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { cn } from '@/lib/utils'
+import { selectClass } from '@/lib/select'
 
 /** The value of the Owner filter when it doesn't filter. */
 export const ALL_OWNERS = 'all'
 
-/** "Filter by Owner" Select: `ALL_OWNERS` or a User id. Shared by the Opportunity list and board. */
+/** "Filter by Owner" select: `ALL_OWNERS` or a User id. Shared by the Opportunity list, board and forecast. */
 export function OwnerFilter({
   users,
   value,
@@ -15,18 +16,18 @@ export function OwnerFilter({
   onChange: (value: string) => void
 }) {
   return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label="Filter by Owner" className="w-44">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL_OWNERS}>All Owners</SelectItem>
-        {users?.map((u) => (
-          <SelectItem key={u.id} value={u.id}>
-            {u.name}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <select
+      aria-label="Filter by Owner"
+      className={cn(selectClass, 'w-44')}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value={ALL_OWNERS}>All Owners</option>
+      {users?.map((u) => (
+        <option key={u.id} value={u.id}>
+          {u.name}
+        </option>
+      ))}
+    </select>
   )
 }

@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatAmount } from '@/lib/money'
+import { selectClass } from '@/lib/select'
 
 interface Props {
   user: Schemas['User']
@@ -38,8 +39,6 @@ export function SettingsPage({ user, workspace }: Props) {
     </section>
   )
 }
-
-const selectClass = 'h-9 rounded-md border bg-transparent px-3 text-sm'
 
 /** A readable message for a configuration error the API answered with. */
 const errorMessage = (error: Error) => {

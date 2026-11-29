@@ -1,11 +1,6 @@
 import { expect, type Page, test } from "@playwright/test"
+import { choose, selectedOption } from "./support/select.ts"
 import { signIn } from "./support/session.ts"
-
-/** Picks an option in the shadcn Select labelled `label`. */
-const choose = async (page: Page, label: string, option: string) => {
-  await page.getByRole("combobox", { name: label }).click()
-  await page.getByRole("option", { name: option, exact: true }).click()
-}
 
 const createOpportunity = async (page: Page, name: string, stage: string) => {
   await page.getByRole("banner").getByRole("link", { name: "Opportunities" }).click()
@@ -58,7 +53,7 @@ test("a User backfills a deal that already closed by creating it in Lost", async
   await page.goto("/")
   await signIn(page, "Grace Patel")
   await createOpportunity(page, name, "Lost")
-  await expect(page.getByRole("combobox", { name: "Stage" })).toHaveText("Lost")
+  await expect(selectedOption(page, "Stage")).toHaveText("Lost")
   await expect(closedDate(page)).toHaveValue(/^\d{4}-\d{2}-\d{2}$/)
 
   await page.getByRole("tab", { name: "History" }).click()

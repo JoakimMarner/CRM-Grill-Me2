@@ -1,11 +1,6 @@
 import { expect, type Page, test } from "@playwright/test"
+import { choose } from "./support/select.ts"
 import { signIn } from "./support/session.ts"
-
-/** Picks an option in the shadcn Select labelled `label`. */
-const choose = async (page: Page, label: string, option: string) => {
-  await page.getByRole("combobox", { name: label }).click()
-  await page.getByRole("option", { name: option, exact: true }).click()
-}
 
 /** The API's "today" is the Clock's UTC date, so the current month is the UTC month. */
 const currentMonthLabel = () =>

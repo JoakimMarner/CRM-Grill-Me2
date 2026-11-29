@@ -1,15 +1,10 @@
 import { expect, type Page, test } from "@playwright/test"
 import { API_PORT } from "./support/ports.ts"
+import { choose, selectedOption } from "./support/select.ts"
 import { signIn } from "./support/session.ts"
 
 const opportunityRows = (page: Page) =>
   page.getByRole("table").getByRole("row").filter({ has: page.getByRole("link") })
-
-/** Picks an option in the shadcn Select labelled `label`. */
-const choose = async (page: Page, label: string, option: string) => {
-  await page.getByRole("combobox", { name: label }).click()
-  await page.getByRole("option", { name: option, exact: true }).click()
-}
 
 const goToOpportunities = async (page: Page) => {
   await page.getByRole("banner").getByRole("link", { name: "Opportunities" }).click()
@@ -28,14 +23,14 @@ test("a User creates an Overdue Opportunity for a Company, owned by a colleague"
   await page.getByLabel("Expected Close Date").fill("2000-01-15")
   await choose(page, "Company", "Dover Freight")
   await choose(page, "Stage", "Discover")
-  await expect(page.getByRole("combobox", { name: "Owner" })).toHaveText("Grace Patel") // defaults to me
+  await expect(selectedOption(page, "Owner")).toHaveText("Grace Patel") // defaults to me
   await choose(page, "Owner", "Tom Reid")
   await page.getByRole("button", { name: "Create Opportunity" }).click()
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name)
   await expect(page.getByText("£1,234.50")).toBeVisible()
   await expect(page.getByText("Tom Reid")).toBeVisible()
-  await expect(page.getByRole("combobox", { name: "Stage" })).toHaveText("Discover")
+  await expect(selectedOption(page, "Stage")).toHaveText("Discover")
   await expect(page.getByText("Overdue")).toBeVisible()
 
   await goToOpportunities(page)

@@ -14,9 +14,8 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { contactName } from '@/lib/contact'
 import { contactRoleLabel } from '@/lib/contactRole'
+import { selectClass } from '@/lib/select'
 import { href } from '@/router'
-
-const selectClass = 'h-8 rounded-md border border-input bg-transparent px-2 text-sm'
 
 export function OpportunityContacts({ opportunity }: { opportunity: Schemas['Opportunity'] }) {
   const links = useOpportunityContacts(opportunity.id)
