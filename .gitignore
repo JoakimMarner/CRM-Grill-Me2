@@ -1,3 +1,8 @@
 node_modules/
 dist/
 .claude/settings.local.json
+packages/api/data/
+packages/e2e/.tmp/
+packages/e2e/test-results/
+packages/e2e/playwright-report/
+*.tsbuildinfo
